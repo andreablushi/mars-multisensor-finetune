@@ -1,86 +1,63 @@
 # SWIM Ice Benchmark of the Multi-Sensor Masked Autoencoder
 
 The SWIM ice benchmark of a model trained by
-[mars-multisensor-mae](https://github.com/andreablushi/mars-multisensor-mae): an
-attentive probe over its tokens, frozen and fine-tuned, on the labels of
+[mars-multisensor-mae](https://github.com/andreablushi/mars-multisensor-mae), on the labels of
 [mars-multisensor-benchmark](https://github.com/andreablushi/mars-multisensor-benchmark).
 
 ## Setup
-
-The MAE, the benchmark labels and the dataset install editable from clones beside
-this one, so local code always runs them as checked out there.
 
 ```bash
 git clone https://github.com/andreablushi/mars-multisensor-mae ../mars-multisensor-mae
 git clone https://github.com/andreablushi/mars-multisensor-benchmark ../mars-multisensor-benchmark
 git clone https://github.com/andreablushi/mars-multisensor-dataset ../mars-multisensor-dataset
-uv sync
-source .venv/bin/activate
-git config core.hooksPath .githooks            # once per clone, ruff runs before a push
-uv run ruff check . && uv run ruff format .    # lint, over the whole repo
-```
-
-## DigitalHub setup
-
-```bash
 uv sync --group digitalhub
-dhcli register <your-digitalhub-core-endpoint>
-dhcli login                                    # opens a browser tab
-cp .env.example .env                           # once, then fill it in
+cp .env.example .env                           # then fill it in
+git config core.hooksPath .githooks            # ruff runs before a push
 ```
 
-The platform project needs these secrets: `DHCORE_PERSONAL_ACCESS_TOKEN`,
-`WANDB_ENTITY`, `WANDB_PROJECT` and `WANDB_API_KEY`, the same as the MAE's.
-
-## Benchmark
+## Run here or on DigitalHub
 
 ```bash
-uv run python scripts/benchmark.py default/mae-small
-uv run --group digitalhub python scripts/benchmark.py --dh --ref main default/mae-small
-uv run --group digitalhub python scripts/benchmark.py --dh --mae-ref latent-lite hf-latent/latent-acq-gap-base
+uv run python scripts/benchmark.py <group>/<name>                                   # here
+uv run python scripts/benchmark.py --dh --ref main <group>/<name>                   # on DigitalHub
+uv run python scripts/benchmark.py --dh --mae-ref <tag> <group>/<name>              # a model of an MAE branch
+uv run python scripts/benchmark.py --dh --ref main --evaluate <group>/<name>        # the logged heads alone
 ```
 
-- It trains an attentive probe on SWIM's subsurface ice consistency, 1 to 5 m and
-  below 5 m, and on its radar surface power, which comes from SHARAD alone, over
-  the run's latest W&B model, frozen and fine-tuned, both in one loop on the same
-  batches and from the same draw, once on each share of the training tiles
-  `benchmark.fractions` names (1%, 5%, 10% and 50%), a smaller share held
-  in every larger one. One W&B run of job type `benchmark` holds the training
-  curves, the heads and the test scores.
-- `--finetune` fine-tunes alone, `--evaluate` scores the last logged heads alone, and
-  neither runs both.
-- The probe regresses SWIM's three targets at every grid point of a tile, each tile
-  cut to the dataset's budget around one centre in training, up to
-  `benchmark.finetune.budget_scale` times it (1, the size the test reads), with only the
-  points near a read patch scored. Validation and test read each tile as the budget
-  crops that cover its points. Fine-tuning trains the encoders and the cross-sensor
-  encoder whole, so on `random` it is training from scratch. The loss divides each
-  target by its spread over the training tiles.
-- Each share trains for `benchmark.finetune.passes` over its tiles, never fewer
-  than `min_steps` steps, and each protocol has its own optimizer, schedule
-  and gradient scaler.
-- RMSE and R2 measure the fit over every SWIM cell of the test tiles. Each protocol
-  is kept at its best validation R2, averaged over the targets, measured
-  `benchmark.validation.per_share` times a share on
-  `benchmark.validation.sample_size` validation tiles.
-- The drawn tiles show SWIM's targets beside the head's, a row per target, each
-  coloured in viridis over the range its panels span.
-- Fewer `benchmark.instruments` than the model reads name the run for those left
-  out, such as `default/mae-small-no-sharad`.
+- The model is rebuilt from what its W&B training run logged, so overrides change only
+  `benchmark.*` and `digitalhub.*`.
+- `--finetune` fine-tunes alone, `--evaluate` scores the last logged heads alone.
+- DigitalHub needs `dhcli register <endpoint>` and `dhcli login` once, and the MAE's project secrets.
 
-- The model is rebuilt from the values its W&B training run logged (its
-  evaluation run for `random`), so overrides only change `benchmark.*` and the
-  `digitalhub.*` keys of this repository's `configs/`.
-- `--mae-ref` names the MAE branch or tag a job installs, for models of an
-  experiment branch; a local run reads the MAE checkout beside this one.
+## Run on Leonardo
 
-## Requirements for DigitalHub
+Once, on a login node, beside the four clones and a `.env` holding `SBATCH_ACCOUNT` and the W&B keys:
 
-A job installs `requirements.txt` when it starts, which takes the MAE, the labels
-and the dataset from their GitHub main. Export it again whenever `uv.lock` changes,
-then commit and push it:
+```bash
+export UV_PYTHON=3.13 UV_CACHE_DIR=$WORK/uv/cache UV_PYTHON_INSTALL_DIR=$WORK/uv/python
+export VIRTUAL_ENV=$WORK/envs/mars-multisensor-finetune
+rm -rf "$VIRTUAL_ENV" && uv venv "$VIRTUAL_ENV"
+uv pip install -r requirements.txt
+uv pip install --no-deps -e . -e ../mars-multisensor-mae -e ../mars-multisensor-dataset -e ../mars-multisensor-benchmark
+```
+
+Rebuild it after a pull that changes `requirements.txt`. The builds and their cut tiles are the
+MAE's (its README). Then submit from the repo:
+
+```bash
+scripts/leonardo/slurm/submit.sh benchmark <group>/<name> [--finetune] [key=value ...]
+squeue --me                                    # the GPU job, then its W&B sync
+```
+
+- The login node downloads the model and its logged config; the job runs offline and the sync job
+  uploads its run to W&B once it succeeds.
+- `--evaluate` alone runs on DigitalHub only. SLURM logs are in `$WORK/logs`.
+
+## Requirements
+
+Jobs install `requirements.txt`. Export it again whenever `uv.lock` changes:
 
 ```bash
 uv export --no-hashes --no-dev --group digitalhub --no-emit-project --no-sources -o requirements.txt
-uv lock                                        # the export relocks without sources
+uv lock
 ```

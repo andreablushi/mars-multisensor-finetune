@@ -22,7 +22,7 @@ PRETRAINED = {
 
 LOGGED = ("dataset", "model", "training", "evaluation")
 
-PLATFORM_KEYS = {"root", "store", "ready_root"}
+PLATFORM_KEYS = {"root"}
 
 
 def logged_pretrained_config(run_name: str) -> dict[str, object]:
