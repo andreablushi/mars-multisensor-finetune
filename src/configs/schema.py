@@ -27,7 +27,6 @@ class DatasetConfig:
 
     version: str
     build: str
-    root: str
     clip: dict[str, list[float | None]]
     sharad_atmosphere_cropping: bool
     acquisition: dict[str, list[str]]
@@ -35,6 +34,7 @@ class DatasetConfig:
     budget: dict[str, int]
     seed: int
     stats_version: str = "${dataset.version}"
+    root: str = "data/dataset"
 
 
 @dataclass
