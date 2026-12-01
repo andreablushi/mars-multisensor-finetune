@@ -46,7 +46,7 @@ def built_pretrained_model(
         config.model,
         config.dataset.patchsize,
         config.training.acquisition_in_encoders,
-        config.dataset.seed,
+        config.training.seed,
     )
 
 
@@ -76,7 +76,7 @@ def built_benchmark_model(
         config.model.encoder_dim,
         config.model.encoder_heads,
         config.swim.probe.depth,
-        config.dataset.seed,
+        config.training.seed,
     )
     lora = config.swim.lora
     models = {}

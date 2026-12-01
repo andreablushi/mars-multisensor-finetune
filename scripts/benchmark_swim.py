@@ -67,7 +67,8 @@ def run_swim(
             "random" keeping the seed's own weights, "momo" MOMO's on CTX alone.
 
     Raises:
-        ValueError: When MOMO is asked to read other instruments than CTX.
+        ValueError: When MOMO is asked to read other instruments than CTX, or a
+            qualitative tile falls outside the test split.
     """
     config, recorded = load_config(Config, STAGE, run_name, overrides or [])
     alone = [LAYOUT.instrument]
@@ -90,6 +91,8 @@ def run_swim(
     training, validation, test = balanced_kfold_tile_split(
         labels, config.swim.folds, config.dataset.seed
     )
+    if leaked := sorted(set(config.swim.evaluation.tiles) - set(test)):
+        raise ValueError(f"qualitative tiles outside the test split: {leaked}")
     targets = swim_targets_by_tile(labels)
     spread = np.stack([targets[tile] for tile in training]).std(axis=(0, 1))  # (Z,)
     settings = config.swim.finetune

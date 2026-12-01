@@ -9,6 +9,7 @@ from mars_multisensor_mae.configs.schema import (
     ModelConfig,
     MOMOConfig,
 )
+from omegaconf import II
 
 
 @dataclass
@@ -49,10 +50,13 @@ class TrainingConfig:
         acquisition: Whether the decoders read the acquisition angles.
         acquisition_in_encoders: Whether the encoders read them too, true for runs
             that logged none.
+        seed: What the model's initial weights, the probes' included, are drawn
+            from, the dataset's seed for runs that logged none.
     """
 
     acquisition: bool
     acquisition_in_encoders: bool = True
+    seed: int = II("dataset.seed")
 
 
 @dataclass
