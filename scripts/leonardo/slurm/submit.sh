@@ -25,7 +25,7 @@ export WANDB_DIR=$MAE_OUTPUT_ROOT
 export WANDB_DATA_DIR=$MAE_OUTPUT_ROOT/wandb-data
 export WANDB_CACHE_DIR=$MAE_OUTPUT_ROOT/wandb-cache
 trap 'rm -rf "$MAE_OUTPUT_ROOT"' ERR
-"$UV_PROJECT_ENVIRONMENT/bin/python" scripts/leonardo/submit.py "$run_name"
+"$UV_PROJECT_ENVIRONMENT/bin/python" scripts/leonardo/submit.py "${@:2}"
 logs=$WORK/logs/%x-%j.out
 job=$(sbatch --parsable --job-name="$stage-$flat" --output="$logs" "scripts/leonardo/slurm/$stage.sbatch" "${@:2}")
 trap - ERR

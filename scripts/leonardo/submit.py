@@ -6,7 +6,7 @@ import argparse
 import json
 import os
 
-from mars_multisensor_mae.architecture.load import trained_run
+from mars_multisensor_mae.evaluation.baselines import RandomBaseline
 from mars_multisensor_mae.logs.tracker import downloaded_artifact
 
 from configs.load import logged_pretrained_config
@@ -32,9 +32,13 @@ if __name__ == "__main__":
         description="Download the config and the model an offline benchmark reads."
     )
     parsed.add_argument("run_name", help="what the benchmarked run is called")
-    run_name = parsed.parse_args().run_name
+    parsed.add_argument(
+        "--baseline", choices=[RandomBaseline.name], help="the baseline benchmarked"
+    )
+    arguments, _ = parsed.parse_known_intermixed_args()
+    run_name = arguments.run_name
     path = logged_config_path(run_name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(logged_pretrained_config(run_name)))
-    if trained_run(run_name):
+    if arguments.baseline is None:
         downloaded_artifact(run_name, ARTIFACTS_ROOT, "model")
