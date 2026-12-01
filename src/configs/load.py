@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from contextlib import nullcontext
 from dataclasses import asdict, fields
 
+from hydra import compose, initialize_config_dir
+from hydra.core.global_hydra import GlobalHydra
 from mars_multisensor_mae.configs.schema import ModelConfig
 from mars_multisensor_mae.logs.evaluation import EVALUATION
 from mars_multisensor_mae.logs.tracker import TRAINING, offline_tracking, tracked_run
@@ -53,7 +56,8 @@ def load_config(
     Args:
         run_name: What the pretrained run is called, its training run read, or its
             evaluation run for one never trained, such as "random".
-        overrides: What to change, as dotted keys: `benchmark.probe.depth=2`.
+        overrides: Hydra overrides: `benchmark.probe.depth=2`, and with `++` the
+            pretrained run's logged keys, `++dataset.budget.CTX=96`.
 
     Returns:
         config: The benchmark's choices, every key checked against the schema, the
@@ -75,15 +79,16 @@ def load_config(
             if key in {one.name for one in fields(schema)} - PLATFORM_KEYS
         }
         for name, schema in PRETRAINED.items()
-    } | {
-        name: OmegaConf.load(CONFIGS_ROOT / f"{name}.yaml")
-        for name in ("benchmark", "digitalhub")
     }
+    reading = (
+        nullcontext()
+        if GlobalHydra.instance().is_initialized()
+        else initialize_config_dir(str(CONFIGS_ROOT), version_base="1.3")
+    )
+    with reading:
+        composed = compose("config", overrides=list(overrides))
     config = OmegaConf.to_object(
-        OmegaConf.merge(
-            OmegaConf.structured(Config),
-            OmegaConf.merge(read, OmegaConf.from_dotlist(list(overrides))),
-        )
+        OmegaConf.merge(OmegaConf.structured(Config), read, composed)
     )
     recorded = OmegaConf.to_container(OmegaConf.merge(logged, asdict(config)))
     return config, recorded

@@ -1,0 +1,5 @@
+# The sections the benchmark reads from its own files; the pretrained run's come from W&B.
+defaults:
+  - benchmark@benchmark
+  - digitalhub@digitalhub
+  - _self_

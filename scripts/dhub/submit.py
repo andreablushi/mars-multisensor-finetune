@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-import argparse
 import os
 import ssl
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable
+from dataclasses import fields
 from functools import partial
 
 import digitalhub as dh
 import urllib3.connection
 from dotenv import load_dotenv
+from hydra.core.hydra_config import HydraConfig
 from mars_multisensor_mae.logs.tracker import flat_run_name
+from omegaconf import DictConfig
 
 from configs.load import load_config
 from configs.paths import ENV_PATH, REPO_ROOT
@@ -52,49 +54,23 @@ def requested_read_workers(config: Config, stage: str) -> int:
     return 2 * int(config.digitalhub.stages[stage].resources["cpu"])
 
 
-def run_stage(
-    stage: str,
-    run: Callable,
-    description: str,
-    flags: Mapping[str, str] | None = None,
-    choices: Mapping[str, tuple[Sequence[str], str]] | None = None,
-) -> None:
+def run_stage(stage: str, run: Callable, composed: DictConfig) -> None:
     """Run one stage here, or start it from a pushed branch or tag with the MAE of one.
 
     Args:
         stage: Which stage, naming its handler, registration and resources.
         run: The handler, which a run here calls the function under.
-        description: What the stage does, shown by --help.
-        flags: The switches the handler takes beside the run name and the overrides,
-            with their help.
-        choices: The options the handler takes one value of, with the values
-            allowed and their help.
+        composed: What Hydra composed, the benchmark's sections and its switches.
     """
-    parsed = argparse.ArgumentParser(description=description)
-    parsed.add_argument(
-        "--dh", action="store_true", help="submit to DigitalHub instead of running here"
-    )
-    parsed.add_argument("--ref", default="main", help="branch or tag to run")
-    parsed.add_argument(
-        "--mae-ref",
-        default="main",
-        help="MAE branch or tag a job installs, the local MAE checkout read here",
-    )
-    parsed.add_argument(
-        "run_name",
-        help="what the run is called, naming its model, results and tracked run",
-    )
-    for flag, told in (flags or {}).items():
-        parsed.add_argument(f"--{flag}", action="store_true", help=told)
-    for option, (allowed, told) in (choices or {}).items():
-        parsed.add_argument(f"--{option}", choices=allowed, help=told)
-    parsed.add_argument(
-        "overrides",
-        nargs="*",
-        help="what to change in the configs, as dotted keys",
-    )
-    arguments = vars(parsed.parse_args())
-    dh_run, ref, mae_ref = (arguments.pop(key) for key in ("dh", "ref", "mae_ref"))
+    sections = {one.name for one in fields(Config)}
+    switches = {key: composed[key] for key in composed if key not in sections}
+    overrides = [
+        one
+        for one in HydraConfig.get().overrides.task
+        if one.lstrip("+~").split("=")[0] not in switches
+    ]
+    dh_run, ref, mae_ref = (switches.pop(key) for key in ("dh", "ref", "mae_ref"))
+    arguments = {**switches, "overrides": overrides}
     load_dotenv(ENV_PATH)
     if not dh_run:
         # The platform calls the handler, a run here the function under it.

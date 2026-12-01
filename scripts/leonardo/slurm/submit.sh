@@ -1,6 +1,6 @@
 #!/bin/bash
 # Submits one benchmark from a Leonardo login node:
-#   scripts/leonardo/slurm/submit.sh benchmark <group>/<name> [--finetune] [key=value ...]
+#   scripts/leonardo/slurm/submit.sh benchmark run_name=<group>/<name> [finetune=true] [key=value ...]
 # Downloads here the config and the model it reads from W&B, queues the offline GPU job,
 # then the sync job on lrd_all_serial once it succeeds. Everything the jobs write sits in
 # one folder under $WORK/jobs, removed by the sync; SLURM logs go to $WORK/logs.
@@ -10,10 +10,10 @@ set -a
 source .env
 set +a
 stage=$1
-run_name=$2
-test -f "scripts/leonardo/slurm/$stage.sbatch"
-if [[ " ${*:3} " == *" --evaluate "* && " ${*:3} " != *" --finetune "* ]]; then
-    echo "--evaluate alone reopens the W&B run of the heads, which no offline job can" >&2
+run_name=$(printf '%s\n' "${@:2}" | sed -n 's/^run_name=//p')
+test -n "$run_name" -a -f "scripts/leonardo/slurm/$stage.sbatch"
+if [[ " ${*:2} " == *" evaluate=true "* && " ${*:2} " != *" finetune=true "* ]]; then
+    echo "evaluate=true alone reopens the W&B run of the heads, which no offline job can" >&2
     exit 1
 fi
 mkdir -p "$WORK/jobs" "$WORK/logs"

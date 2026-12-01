@@ -1,9 +1,10 @@
-"""Benchmarking one logged model on SWIM's ice: run here by default, or with --dh."""
+"""Benchmarking one logged model on SWIM's ice: run here by default, or with dh=true."""
 
 from __future__ import annotations
 
 import os
 
+import hydra
 import numpy as np
 import torch
 from dhub.submit import run_stage
@@ -17,6 +18,7 @@ from mars_multisensor_mae.logs.tracker import (
     resumed_logging,
     start_logging,
 )
+from omegaconf import DictConfig
 from utils.models import built_benchmark_model, built_pretrained_model
 
 from configs.load import load_config
@@ -167,14 +169,17 @@ def run_benchmark(
     run.finish()
 
 
+@hydra.main(
+    config_path="../configs", config_name="scripts/benchmark", version_base="1.3"
+)
+def main(composed: DictConfig) -> None:
+    """Run the benchmark here or submit it, as the composed switches ask.
+
+    Args:
+        composed: The benchmark's sections and switches, overrides applied.
+    """
+    run_stage(BENCHMARK, run_benchmark, composed)
+
+
 if __name__ == "__main__":
-    run_stage(
-        BENCHMARK,
-        run_benchmark,
-        __doc__,
-        {
-            "finetune": "fine-tune and log the heads alone",
-            "evaluate": "evaluate the logged heads alone",
-        },
-        {"baseline": ([RandomBaseline.name], "benchmark a baseline, not the model")},
-    )
+    main()

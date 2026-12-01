@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
+import sys
 
-from mars_multisensor_mae.evaluation.baselines import RandomBaseline
+from hydra import compose, initialize_config_dir
 from mars_multisensor_mae.logs.tracker import downloaded_artifact
 
 from configs.load import logged_pretrained_config
-from configs.paths import ARTIFACTS_ROOT, logged_config_path
+from configs.paths import ARTIFACTS_ROOT, CONFIGS_ROOT, logged_config_path
 from configs.schema import Config
 
 
@@ -28,17 +28,10 @@ def requested_read_workers(config: Config, stage: str) -> int:
 
 
 if __name__ == "__main__":
-    parsed = argparse.ArgumentParser(
-        description="Download the config and the model an offline benchmark reads."
-    )
-    parsed.add_argument("run_name", help="what the benchmarked run is called")
-    parsed.add_argument(
-        "--baseline", choices=[RandomBaseline.name], help="the baseline benchmarked"
-    )
-    arguments, _ = parsed.parse_known_intermixed_args()
-    run_name = arguments.run_name
-    path = logged_config_path(run_name)
+    with initialize_config_dir(str(CONFIGS_ROOT), version_base="1.3"):
+        composed = compose("scripts/benchmark", overrides=sys.argv[1:])
+    path = logged_config_path(composed.run_name)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(logged_pretrained_config(run_name)))
-    if arguments.baseline is None:
-        downloaded_artifact(run_name, ARTIFACTS_ROOT, "model")
+    path.write_text(json.dumps(logged_pretrained_config(composed.run_name)))
+    if composed.baseline is None:
+        downloaded_artifact(composed.run_name, ARTIFACTS_ROOT, "model")

@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - /config
+  - /stage
+  - _self_
+
+# The pretrained run benchmarked, <group>/<name>, naming the tracked runs.
+run_name: ???
+# Whether only the heads are fine-tuned and logged; both phases when neither is asked.
+finetune: false
+# Whether only the logged heads are evaluated on the test tiles.
+evaluate: false
+# The baseline benchmarked in place of the logged model, random or null.
+baseline: null

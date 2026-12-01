@@ -25,3 +25,6 @@ __pycache__/
 /artifacts
 /benchmarks
 /wandb
+
+# Hydra's record of a sweep
+multirun.yaml
