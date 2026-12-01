@@ -9,9 +9,10 @@ import numpy as np
 import torch
 from dhub.submit import run_stage
 from digitalhub_runtime_python import handler
+from mars_multisensor_dataset.building.configs.ctx import LAYOUT
 from mars_multisensor_mae.architecture.load import cross_sensor_mae_with_logged_weights
 from mars_multisensor_mae.configs.load import named_sample
-from mars_multisensor_mae.evaluation.baselines import RandomBaseline
+from mars_multisensor_mae.evaluation.baselines import MOMOBaseline, RandomBaseline
 from mars_multisensor_mae.logs.tracker import (
     console_logger,
     log_checkpoint,
@@ -21,6 +22,8 @@ from mars_multisensor_mae.logs.tracker import (
 from omegaconf import DictConfig
 from utils.models import built_benchmark_model, built_pretrained_model
 
+from architecture.components.pretrained import PretrainedMAE
+from baseline.momo import PretrainedMOMO
 from configs.load import load_config
 from configs.paths import ARTIFACTS_ROOT, heads_path
 from dataset.loader import balanced_kfold_tile_split, swim_targets_by_tile
@@ -46,7 +49,7 @@ def run_benchmark(
     evaluate: bool = False,
     baseline: str | None = None,
 ) -> None:
-    """Fine-tune and evaluate both protocols over one logged model, or one of the two.
+    """Fine-tune and evaluate every protocol over one logged model, or one of the two.
 
     Args:
         run_name: What the run is called, which names the model read and the
@@ -57,9 +60,15 @@ def run_benchmark(
             is asked.
         evaluate: Whether to evaluate the logged heads on the test tiles.
         baseline: Which baseline is benchmarked in place of the logged model,
-            "random" keeping the seed's own weights.
+            "random" keeping the seed's own weights, "momo" MOMO's on CTX alone.
+
+    Raises:
+        ValueError: When MOMO is asked to read other instruments than CTX.
     """
     config, recorded = load_config(run_name, overrides or [])
+    alone = [LAYOUT.instrument]
+    if baseline == MOMOBaseline.name and config.benchmark.instruments != alone:
+        raise ValueError("momo reads CTX alone: pass ++model.instruments=[CTX]")
     build = published_dataset_build(config, config.benchmark.build)
     model, device, layout = built_pretrained_model(config, build)
     workers = requested_read_workers(config, BENCHMARK)
@@ -117,18 +126,25 @@ def run_benchmark(
             tracked, [BENCHMARK, FINETUNE], HEADS, ARTIFACTS_ROOT
         )
     log.info("%s of %s on %s", BENCHMARK, tracked, device)
-    mae = (
-        model
-        if baseline == RandomBaseline.name
-        else cross_sensor_mae_with_logged_weights(model, run, run_name, ARTIFACTS_ROOT)
-    )
-    # Train both protocols on each share of the training tiles, kept at their best
+    if baseline == RandomBaseline.name:
+        pretrained = PretrainedMAE(model)
+    elif baseline == MOMOBaseline.name:
+        pretrained = PretrainedMOMO(
+            MOMOBaseline.fetch_checkpoint(
+                ARTIFACTS_ROOT, config.evaluation.momo, layout, device
+            )
+        )
+    else:
+        pretrained = PretrainedMAE(
+            cross_sensor_mae_with_logged_weights(model, run, run_name, ARTIFACTS_ROOT)
+        )
+    # Train every protocol on each share of the training tiles, kept at their best
     if finetune or not evaluate:
         heads = {}
         for share, tiles in shares.items():
             num_steps = share_steps[share]
             heads[share] = finetuning.finetune(
-                built_benchmark_model(config, mae, device),
+                built_benchmark_model(config, pretrained, device),
                 build,
                 tiles,
                 checked,
@@ -152,7 +168,7 @@ def run_benchmark(
         heads = torch.load(path, map_location="cpu")
         evaluation.evaluate(
             {
-                share: built_benchmark_model(config, mae, device, heads[share])
+                share: built_benchmark_model(config, pretrained, device, heads[share])
                 for share in shares
             },
             build,

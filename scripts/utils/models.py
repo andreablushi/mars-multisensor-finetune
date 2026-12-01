@@ -12,11 +12,17 @@ from mars_multisensor_mae.dataset.store import DatasetBuild
 from torch import Tensor
 
 from architecture import BenchmarkModel
+from architecture.components.pretrained import Pretrained
 from architecture.finetune_model import FinetunedModel
+from architecture.lora_model import LoRAModel
 from architecture.probe_model import AttentiveProbeModel
 from configs.schema import Config
 
-PROTOCOLS = {"attentive-probe": AttentiveProbeModel, "fine-tune": FinetunedModel}
+PROTOCOLS = {
+    "attentive-probe": AttentiveProbeModel,
+    "fine-tune": FinetunedModel,
+    "lora": LoRAModel,
+}
 
 
 def built_pretrained_model(
@@ -45,31 +51,39 @@ def built_pretrained_model(
 
 def built_benchmark_model(
     config: Config,
-    mae: CrossSensorMAE,
+    pretrained: Pretrained,
     device: torch.device,
     heads: Mapping[str, Mapping[str, Tensor]] | None = None,
 ) -> dict[str, BenchmarkModel]:
-    """Return each protocol's model over one MAE, its probes drawn alike.
+    """Return each protocol's model over one pretrained model, its probes drawn alike.
 
     Args:
         config: What the run reads and the model it benchmarks.
-        mae: The MAE, its weights left as they are, shared by the frozen protocol.
+        pretrained: The MAE or a baseline, its weights left as they are, shared by the
+            frozen and LoRA protocols.
         device: Where the models run.
         heads: The trained weights to load, keyed by protocol, then by parameter,
             or None to keep them as drawn.
 
     Returns:
-        models: The attentive probe over the frozen MAE and over the MAE with its
-            encoders trained, on the device, keyed by protocol.
+        models: The attentive probe over the frozen pretrained model, over a copy
+            with its fine-tuned parts trained and over one with LoRA updates, on the
+            device, keyed by protocol.
     """
+    drawn = (
+        pretrained,
+        config.model.encoder_dim,
+        config.model.encoder_heads,
+        config.benchmark.probe.depth,
+        config.dataset.seed,
+    )
+    lora = config.benchmark.lora
     models = {}
     for protocol, model_class in PROTOCOLS.items():
-        model = model_class(
-            mae,
-            config.model.encoder_dim,
-            config.model.encoder_heads,
-            config.benchmark.probe.depth,
-            config.dataset.seed,
+        model = (
+            model_class(*drawn, lora.rank, lora.alpha)
+            if model_class is LoRAModel
+            else model_class(*drawn)
         ).to(device)
         if heads:
             model.load_state_dict(model.state_dict() | dict(heads[protocol]))

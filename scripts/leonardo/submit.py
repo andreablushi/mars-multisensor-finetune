@@ -30,6 +30,8 @@ def requested_read_workers(config: Config, stage: str) -> int:
 if __name__ == "__main__":
     with initialize_config_dir(str(CONFIGS_ROOT), version_base="1.3"):
         composed = compose("scripts/benchmark", overrides=sys.argv[1:])
+    if composed.baseline == "momo":
+        sys.exit("momo is benchmarked on DigitalHub: a job here cannot fetch it")
     path = logged_config_path(composed.run_name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(logged_pretrained_config(composed.run_name)))

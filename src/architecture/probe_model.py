@@ -1,38 +1,38 @@
-"""The model the attentive-probe protocol trains: the probe over the frozen MAE."""
+"""The model the attentive-probe protocol trains: the probe over the frozen model."""
 
 from __future__ import annotations
 
-from mars_multisensor_mae.architecture.mae import CrossSensorMAE
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 from mars_multisensor_mae.configs.load import named_rng
 from torch import Tensor, nn
 
 from architecture.components.attentive_probe import AttentiveProbe
+from architecture.components.pretrained import Pretrained
 from dataset.loader import TARGETS
 
 
 class AttentiveProbeModel(nn.Module):
-    """The attentive probe over the MAE, which stays frozen whole and shared.
+    """The attentive probe over the pretrained model, frozen whole and shared.
 
     Attributes:
-        mae: The MAE itself, frozen whole.
+        pretrained: The pretrained model itself, frozen whole.
         probe: The attentive probe, reading every instrument's tokens.
     """
 
     def __init__(
-        self, mae: CrossSensorMAE, dim: int, heads: int, depth: int, seed: int
+        self, pretrained: Pretrained, dim: int, heads: int, depth: int, seed: int
     ) -> None:
-        """Build the model over one MAE, frozen whole, its weights left as they are.
+        """Build the model over one pretrained model, frozen whole and left as it is.
 
         Args:
-            mae: The MAE, shared with every model that reads it frozen.
-            dim: The token width the MAE hands its tokens at.
+            pretrained: The pretrained model, shared with every model reading it frozen.
+            dim: The token width the pretrained model hands its tokens at.
             heads: How many attention heads the probe runs.
             depth: How many cross-attention blocks the probe stacks.
             seed: What fixes the probe as drawn.
         """
         super().__init__()
-        self.mae = mae.requires_grad_(False)
+        self.pretrained = pretrained.requires_grad_(False)
         with named_rng(seed, "benchmark/probe"):
             self.probe = AttentiveProbe(dim, heads, depth, len(TARGETS))
 
@@ -45,4 +45,4 @@ class AttentiveProbeModel(nn.Module):
         Returns:
             prediction: One per point and target. (B, P * P, Z)
         """
-        return self.probe(self.mae.embed_tokens(batch).patch_tokens_context())
+        return self.probe(self.pretrained(batch))

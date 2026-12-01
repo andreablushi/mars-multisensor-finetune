@@ -13,15 +13,13 @@ from mars_multisensor_mae.dataset.loader import tile_loader
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from torch import Tensor
-from torch.nn.utils import clip_grad_norm_
 from wandb.sdk.wandb_run import Run
 
 from architecture import BenchmarkModel
 from configs.schema import BenchmarkConfig
 from dataset.loader import read_budget_crops_batch, read_covering_crops_batch
-from finetuning.loss import mean_squared_error
 from finetuning.optimizer import optimizer_and_schedule
-from finetuning.step import batch_step
+from finetuning.step import trained_step_loss
 from finetuning.validate import best_validation_weights, validation_scores
 from logs.benchmark import log_step, log_validation
 
@@ -115,21 +113,23 @@ def finetune(
         model.train()
     for step in range(1, num_steps + 1):
         batch = next(batches)
-        predictions = batch_step(models, batch.tokens, device)
+        tokens = {name: one.to(device) for name, one in batch.tokens.items()}
         target = torch.as_tensor(batch.targets, device=device)
         scored = torch.as_tensor(batch.scored, device=device)
         losses = {
-            protocol: mean_squared_error(prediction, target, scale, scored)
-            for protocol, prediction in predictions.items()
+            protocol: trained_step_loss(
+                model,
+                *optimizers[protocol],
+                scalers[protocol],
+                tokens,
+                target,
+                scale,
+                scored,
+                settings.max_grad_norm,
+                device,
+            )
+            for protocol, model in models.items()
         }
-        for protocol, (optimizer, scheduler) in optimizers.items():
-            optimizer.zero_grad()
-            scalers[protocol].scale(losses[protocol]).backward()
-            scalers[protocol].unscale_(optimizer)
-            clip_grad_norm_(models[protocol].parameters(), settings.max_grad_norm)
-            scalers[protocol].step(optimizer)
-            scalers[protocol].update()
-            scheduler.step()
         log_step(run, step, share, {name: float(one) for name, one in losses.items()})
         if step % validate_every and step < num_steps:
             continue

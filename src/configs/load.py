@@ -15,12 +15,13 @@ from mars_multisensor_mae.logs.tracker import TRAINING, offline_tracking, tracke
 from omegaconf import OmegaConf
 
 from configs.paths import CONFIGS_ROOT, logged_config_path
-from configs.schema import Config, DatasetConfig, TrainingConfig
+from configs.schema import Config, DatasetConfig, EvaluationConfig, TrainingConfig
 
 PRETRAINED = {
     "dataset": DatasetConfig,
     "model": ModelConfig,
     "training": TrainingConfig,
+    "evaluation": EvaluationConfig,
 }
 
 LOGGED = ("dataset", "model", "training", "evaluation")

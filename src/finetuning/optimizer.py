@@ -10,6 +10,7 @@ from mars_multisensor_mae.training.optimizer import (
 from torch.optim.lr_scheduler import LambdaLR
 
 from architecture import BenchmarkModel
+from architecture.lora_model import LoRAModel
 from configs.schema import FinetuneConfig
 
 
@@ -23,25 +24,28 @@ def optimizer_and_schedule(
 
     Args:
         model: The model, its frozen weights left out.
-        finetune_config: The probe's and the encoders' peak learning rates, and the
-            AdamW weight decay of every matrix.
+        finetune_config: The probe's, the encoders' and the LoRA updates' peak
+            learning rates, and the AdamW weight decay of every matrix.
         warmup_steps: How many steps the rate climbs before the cosine decay.
         num_steps: How many steps the schedule runs for.
 
     Returns:
         optimizer: AdamW with torch's betas, the probe at the head rate and the MAE at
-            the encoder rate, vectors undecayed.
+            the encoder rate, or its LoRA updates at theirs, vectors undecayed.
         scheduler: The warmup and cosine decay its rates follow.
     """
-    trained = [one for one in model.mae.parameters() if one.requires_grad]
+    trained = [one for one in model.pretrained.parameters() if one.requires_grad]
     decay = finetune_config.weight_decay
+    rate = (
+        finetune_config.lora_learning_rate
+        if isinstance(model, LoRAModel)
+        else finetune_config.encoder_learning_rate
+    )
     return grouped_optimizer_and_schedule(
         decayed_parameter_groups(
             model.probe.parameters(), finetune_config.head_learning_rate, decay
         )
-        + decayed_parameter_groups(
-            trained, finetune_config.encoder_learning_rate, decay
-        ),
+        + decayed_parameter_groups(trained, rate, decay),
         (0.9, 0.999),
         None,
         warmup_steps,

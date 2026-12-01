@@ -16,6 +16,13 @@ probe:
   # Cross-attention blocks the probe's points read the tokens through.
   depth: 1
 
+# LoRA (Hu et al. 2021) beside every linear layer of the parts fine-tuning trains.
+lora:
+  # Rank of each low-rank update.
+  rank: 16
+  # Update scale times the rank, the update multiplied by alpha / rank.
+  alpha: 16
+
 # How the attentive probe is trained, frozen over the model and fine-tuned.
 finetune:
   # Tiles per training batch, each cut to the budget around one centre.
@@ -31,6 +38,8 @@ finetune:
   head_learning_rate: 0.001
   # Fine-tuning trains the encoders and the cross-sensor encoder whole.
   encoder_learning_rate: 0.0001
+  # Peak learning rate of the LoRA updates, ten times the encoders' (Biderman et al. 2024).
+  lora_learning_rate: 0.001
   weight_decay: 0.05
   # Norm every step's gradient is clipped to.
   max_grad_norm: 1.0

@@ -10,5 +10,5 @@ run_name: ???
 finetune: false
 # Whether only the logged heads are evaluated on the test tiles.
 evaluate: false
-# The baseline benchmarked in place of the logged model, random or null.
+# The baseline benchmarked in place of the logged model, random, momo or null.
 baseline: null

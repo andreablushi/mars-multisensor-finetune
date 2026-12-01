@@ -21,7 +21,8 @@ def predict_ice_consistency(
     Args:
         model: The model, on the device.
         batch: The crops, a tile's crops side by side, and the points each predicts.
-        context: Every instrument's tokens of the crops, as the model's MAE reads them.
+        context: Every instrument's tokens of the crops, as the model's pretrained
+            model hands them.
 
     Returns:
         predictions: Each tile's prediction of every point and target. (P * P, Z)
@@ -60,13 +61,14 @@ def ice_consistency_predictions_by_model(
         for batch in loader:
             tokens = {name: one.to(device) for name, one in batch.tokens.items()}
             with torch.autocast(device.type, dtype=torch.float16):
-                # A frozen MAE is shared by every share, so each MAE reads once
+                # A frozen pretrained model is shared by every share, read once
                 contexts = {}
                 for key, model in models.items():
-                    if id(model.mae) not in contexts:
-                        encoded = model.mae.embed_tokens(tokens)
-                        contexts[id(model.mae)] = encoded.patch_tokens_context()
+                    if id(model.pretrained) not in contexts:
+                        contexts[id(model.pretrained)] = model.pretrained(tokens)
                     predictions[key].update(
-                        predict_ice_consistency(model, batch, contexts[id(model.mae)])
+                        predict_ice_consistency(
+                            model, batch, contexts[id(model.pretrained)]
+                        )
                     )
     return predictions

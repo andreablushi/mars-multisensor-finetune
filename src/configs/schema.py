@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from mars_multisensor_mae.configs.schema import DigitalHubConfig, ModelConfig
+from mars_multisensor_mae.configs.schema import (
+    DigitalHubConfig,
+    ModelConfig,
+    MOMOConfig,
+)
 
 
 @dataclass
@@ -52,6 +56,18 @@ class TrainingConfig:
 
 
 @dataclass
+class EvaluationConfig:
+    """Which MOMO checkpoint the momo baseline reads, as the pretrained run logged it.
+
+    Attributes:
+        momo: The Hugging Face repository, the checkpoint and the patch extent, None
+            for runs that logged none.
+    """
+
+    momo: MOMOConfig | None = None
+
+
+@dataclass
 class ProbeConfig:
     """The attentive probe read over the model's tokens.
 
@@ -60,6 +76,19 @@ class ProbeConfig:
     """
 
     depth: int
+
+
+@dataclass
+class LoRAConfig:
+    """The LoRA updates beside every linear layer of the parts fine-tuning trains.
+
+    Attributes:
+        rank: The rank of each update.
+        alpha: Each update's scale times the rank.
+    """
+
+    rank: int
+    alpha: float
 
 
 @dataclass
@@ -76,6 +105,7 @@ class FinetuneConfig:
             the cosine decay.
         head_learning_rate: The head's peak learning rate.
         encoder_learning_rate: The encoders' peak learning rate when fine-tuned.
+        lora_learning_rate: The LoRA updates' peak learning rate.
         weight_decay: The AdamW weight decay.
         max_grad_norm: The norm every step's gradient is clipped to.
     """
@@ -87,6 +117,7 @@ class FinetuneConfig:
     warmup_share: float
     head_learning_rate: float
     encoder_learning_rate: float
+    lora_learning_rate: float
     weight_decay: float
     max_grad_norm: float
 
@@ -135,6 +166,7 @@ class BenchmarkConfig:
             testing, the second validating and the rest training.
         fractions: The shares of the training tiles each protocol is trained on.
         probe: The head's architecture.
+        lora: The LoRA protocol's updates.
         finetune: How the head is trained.
         validation: How each share's head is picked.
         evaluation: How the head is measured.
@@ -145,6 +177,7 @@ class BenchmarkConfig:
     folds: int
     fractions: list[float]
     probe: ProbeConfig
+    lora: LoRAConfig
     finetune: FinetuneConfig
     validation: ValidationConfig
     evaluation: BenchmarkEvaluationConfig
@@ -158,6 +191,7 @@ class Config:
         dataset: What the pretrained run read.
         model: What the pretrained run trained.
         training: Which acquisition angles the pretrained model reads.
+        evaluation: Which MOMO checkpoint the momo baseline reads.
         benchmark: How the model is probed and fine-tuned on SWIM's ice.
         digitalhub: Where and how the benchmark runs on DigitalHub.
     """
@@ -167,3 +201,4 @@ class Config:
     training: TrainingConfig
     benchmark: BenchmarkConfig
     digitalhub: DigitalHubConfig
+    evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)
