@@ -22,13 +22,13 @@ from mars_multisensor_mae.logs.tracker import (
 from omegaconf import DictConfig
 from utils.models import built_benchmark_model, built_pretrained_model
 
-from architecture.components.pretrained import PretrainedMAE
-from baseline.momo import PretrainedMOMO
 from configs.load import load_config
 from configs.paths import ARTIFACTS_ROOT, heads_path
 from dataset.loader import balanced_kfold_tile_split, swim_targets_by_tile
 from evaluation import evaluate as evaluation
 from finetuning import finetune as finetuning
+from interface.mae import PretrainedMAE
+from interface.momo import PretrainedMOMO
 from logs.benchmark import BENCHMARK, FINETUNE, HEADS
 
 if "SLURM_JOB_ID" in os.environ:

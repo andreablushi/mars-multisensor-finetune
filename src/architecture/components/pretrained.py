@@ -5,7 +5,6 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from copy import deepcopy
 
-from mars_multisensor_mae.architecture.mae import CrossSensorMAE
 from mars_multisensor_mae.architecture.models.context import Context
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 from torch import nn
@@ -57,26 +56,3 @@ class Pretrained(nn.Module, ABC):
             context: Each instrument's tokens, their centres and which of them count.
         """
         return self.model.embed_tokens(batch).patch_tokens_context()
-
-
-class PretrainedMAE(Pretrained):
-    """The MAE without its decoders, its encoders keeping their activations."""
-
-    def __init__(self, mae: CrossSensorMAE) -> None:
-        """Hold the MAE without its decoders, reading the MAE's own weights.
-
-        Args:
-            mae: The MAE, left untouched.
-        """
-        memo = {id(one): one for one in mae.parameters()}
-        super().__init__(deepcopy(mae, memo | {id(mae.decoders): nn.ModuleDict()}))
-        for encoder in self.model.encoders.values():
-            encoder.checkpointed = False
-
-    def fine_tuned_parts(self) -> list[nn.Module]:
-        """Return the instrument encoders and the cross-sensor encoder.
-
-        Returns:
-            parts: The encoders and the cross-sensor encoder.
-        """
-        return [self.model.encoders, self.model.crossencoder]
