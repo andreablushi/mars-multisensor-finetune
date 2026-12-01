@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 
 import numpy as np
@@ -135,17 +134,9 @@ def run_benchmark(
                 spread,
                 layout.only(config.benchmark.instruments),
                 config.dataset.budget,
-                settings.budget_scale,
-                settings.batch_size,
-                config.benchmark.evaluation.batch_size,
+                config.benchmark,
                 workers,
                 num_steps,
-                round(num_steps * settings.warmup_share),
-                math.ceil(num_steps / config.benchmark.validation.per_share),
-                settings.head_learning_rate,
-                settings.encoder_learning_rate,
-                settings.weight_decay,
-                settings.max_grad_norm,
                 config.dataset.seed,
                 device,
                 run,
@@ -165,12 +156,9 @@ def run_benchmark(
             build,
             test,
             targets,
-            config.benchmark.instruments,
             layout,
             config.dataset.budget,
-            config.benchmark.evaluation.batch_size,
-            config.benchmark.evaluation.tiles,
-            config.benchmark.evaluation.shown,
+            config.benchmark,
             config.dataset.seed,
             workers,
             device,

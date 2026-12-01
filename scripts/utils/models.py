@@ -36,17 +36,9 @@ def built_pretrained_model(
     """
     return built_cross_sensor_mae(
         build,
-        config.model.instruments,
+        config.model,
         config.dataset.patchsize,
         config.training.acquisition_in_encoders,
-        config.model.encoder_dim,
-        config.model.encoder_heads,
-        config.model.encoder_depth,
-        config.model.crossencoder_depth,
-        config.model.decoder_dim,
-        config.model.decoder_heads,
-        config.model.decoder_depth,
-        config.model.projector_dim,
         config.dataset.seed,
     )
 

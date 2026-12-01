@@ -14,6 +14,7 @@ from mars_multisensor_mae.dataset.store import DatasetBuild
 from wandb.sdk.wandb_run import Run
 
 from architecture import BenchmarkModel
+from configs.schema import BenchmarkConfig
 from dataset.loader import read_covering_crops_batch
 from evaluation.metrics import ice_consistency_scores
 from evaluation.predict import ice_consistency_predictions_by_model
@@ -26,12 +27,9 @@ def evaluate(
     build: DatasetBuild,
     test: Sequence[str],
     targets: Mapping[str, np.ndarray],
-    instruments: Sequence[str],
     layout: PatchLayout,
     budget: Mapping[str, int],
-    batch_size: int,
-    tiles: Sequence[str],
-    shown: str,
+    benchmark_config: BenchmarkConfig,
     seed: int,
     workers: int,
     device: torch.device,
@@ -46,27 +44,26 @@ def evaluate(
         test: The test tiles.
         targets: SWIM's value of every point for each target, keyed by the
             tile over at least the test tiles. (P * P, Z)
-        instruments: The instruments the models read.
         layout: How each instrument is cut into patches, and the shape the model
             reads one in.
         budget: How many patches of each instrument a test crop keeps.
-        batch_size: How many tiles one batch holds, each read as its covering crops.
-        tiles: The test tiles drawn as SWIM's grid beside the models', in
-            qualitative order.
-        shown: The instrument whose every observation of a tile is drawn beneath.
+        benchmark_config: The instruments the models read, how many tiles one batch
+            holds, and the tiles drawn over which instrument's observations.
         seed: What fixes each fixed cut.
         workers: How many processes read tiles beside the models.
         device: Where the models run.
         run: The tracked run.
     """
+    drawing = benchmark_config.evaluation
+    shown = drawing.shown
     loader = tile_loader(
         build,
         test,
-        layout.only(instruments),
+        layout.only(benchmark_config.instruments),
         budget,
         1.0,
         seed,
-        batch_size,
+        drawing.batch_size,
         workers,
         False,
         read_batch=partial(read_covering_crops_batch, targets=targets),
@@ -91,7 +88,7 @@ def evaluate(
                 if share == drawn
             },
         )
-        for tile in tiles
+        for tile in drawing.tiles
     ]
     scores = [
         score

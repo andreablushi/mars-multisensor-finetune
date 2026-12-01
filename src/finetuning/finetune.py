@@ -17,6 +17,7 @@ from torch.nn.utils import clip_grad_norm_
 from wandb.sdk.wandb_run import Run
 
 from architecture import BenchmarkModel
+from configs.schema import BenchmarkConfig
 from dataset.loader import read_budget_crops_batch, read_covering_crops_batch
 from finetuning.loss import mean_squared_error
 from finetuning.optimizer import optimizer_and_schedule
@@ -34,17 +35,9 @@ def finetune(
     spread: np.ndarray,
     layout: PatchLayout,
     budget: Mapping[str, int],
-    budget_scale: float,
-    training_batch_size: int,
-    batch_size: int,
+    benchmark_config: BenchmarkConfig,
     workers: int,
     num_steps: int,
-    warmup_steps: int,
-    validate_every: int,
-    head_learning_rate: float,
-    encoder_learning_rate: float,
-    weight_decay: float,
-    max_grad_norm: float,
     seed: int,
     device: torch.device,
     run: Run,
@@ -64,19 +57,10 @@ def finetune(
         layout: How each instrument read is cut into patches, and the shape the
             model reads one in.
         budget: How many patches of each instrument a training tile keeps.
-        budget_scale: The most a training batch's budget is multiplied by.
-        training_batch_size: How many tiles one training batch holds, each cut to
-            the budget around one centre.
-        batch_size: How many tiles one validation batch holds, each read as the
-            budget crops covering SWIM's points.
+        benchmark_config: How the heads train, how often they are validated, and
+            how many tiles one validation batch holds.
         workers: How many processes read tiles beside the training.
         num_steps: How many steps the models train for.
-        warmup_steps: How many steps the rate climbs before the cosine decay.
-        validate_every: How many steps between two validations.
-        head_learning_rate: The probes' peak learning rate.
-        encoder_learning_rate: The encoders' peak learning rate.
-        weight_decay: The AdamW weight decay.
-        max_grad_norm: The norm each model's gradient is clipped to every step.
         seed: What fixes the order of the training tiles and the validation crops.
         device: Where the models run.
         run: The tracked run every step is logged to.
@@ -86,20 +70,22 @@ def finetune(
         kept: Each model's trained parameters at its highest mean validation R2,
             keyed by protocol, then by parameter.
     """
+    settings = benchmark_config.finetune
+    validate_every = math.ceil(num_steps / benchmark_config.validation.per_share)
     # Training reads budget crops, validation the covering crops the test reads
     training = tile_loader(
         build,
         training,
         layout,
         budget,
-        budget_scale,
+        settings.budget_scale,
         seed,
-        training_batch_size,
+        settings.batch_size,
         workers,
         True,
         True,
         read_batch=partial(
-            read_budget_crops_batch, targets=targets, scale=budget_scale
+            read_budget_crops_batch, targets=targets, scale=settings.budget_scale
         ),
     )
     validation = tile_loader(
@@ -109,19 +95,14 @@ def finetune(
         budget,
         1.0,
         seed,
-        batch_size,
+        benchmark_config.evaluation.batch_size,
         workers,
         False,
         read_batch=partial(read_covering_crops_batch, targets=targets),
     )
     optimizers = {
         protocol: optimizer_and_schedule(
-            model,
-            head_learning_rate,
-            encoder_learning_rate,
-            weight_decay,
-            warmup_steps,
-            num_steps,
+            model, settings, round(num_steps * settings.warmup_share), num_steps
         )
         for protocol, model in models.items()
     }
@@ -145,7 +126,7 @@ def finetune(
             optimizer.zero_grad()
             scalers[protocol].scale(losses[protocol]).backward()
             scalers[protocol].unscale_(optimizer)
-            clip_grad_norm_(models[protocol].parameters(), max_grad_norm)
+            clip_grad_norm_(models[protocol].parameters(), settings.max_grad_norm)
             scalers[protocol].step(optimizer)
             scalers[protocol].update()
             scheduler.step()
