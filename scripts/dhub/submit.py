@@ -77,7 +77,10 @@ def run_stage(stage: str, run: Callable, composed: DictConfig) -> None:
         run.__wrapped__(**arguments)
         return
     platform = OmegaConf.to_object(
-        OmegaConf.merge(OmegaConf.structured(DigitalHubConfig), composed.digitalhub)
+        OmegaConf.merge(
+            OmegaConf.structured(DigitalHubConfig),
+            OmegaConf.to_container(composed.digitalhub, resolve=True),
+        )
     )
     asked = platform.stages[stage]
     # The job installs the repository's requirements itself, so no image is built
