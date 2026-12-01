@@ -11,12 +11,13 @@ from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from torch import Tensor
 
-from architecture import BenchmarkModel
-from architecture.components.pretrained import Pretrained
-from architecture.finetune_model import FinetunedModel
-from architecture.lora_model import LoRAModel
-from architecture.probe_model import AttentiveProbeModel
-from configs.schema import Config
+from shared.configs.schema import PretrainedConfig
+from shared.interface.pretrained import Pretrained
+from swim.architecture import BenchmarkModel
+from swim.architecture.finetune_model import FinetunedModel
+from swim.architecture.lora_model import LoRAModel
+from swim.architecture.probe_model import AttentiveProbeModel
+from swim.configs.schema import Config
 
 PROTOCOLS = {
     "attentive-probe": AttentiveProbeModel,
@@ -26,7 +27,7 @@ PROTOCOLS = {
 
 
 def built_pretrained_model(
-    config: Config, build: DatasetBuild
+    config: PretrainedConfig, build: DatasetBuild
 ) -> tuple[CrossSensorMAE, torch.device, PatchLayout]:
     """Return the pretrained run's model a build's patch layout settles, on its device.
 
@@ -74,10 +75,10 @@ def built_benchmark_model(
         pretrained,
         config.model.encoder_dim,
         config.model.encoder_heads,
-        config.benchmark.probe.depth,
+        config.swim.probe.depth,
         config.dataset.seed,
     )
-    lora = config.benchmark.lora
+    lora = config.swim.lora
     models = {}
     for protocol, model_class in PROTOCOLS.items():
         model = (

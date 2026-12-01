@@ -5,19 +5,18 @@ from __future__ import annotations
 import os
 import ssl
 from collections.abc import Callable
-from dataclasses import fields
 from functools import partial
 
 import digitalhub as dh
 import urllib3.connection
 from dotenv import load_dotenv
 from hydra.core.hydra_config import HydraConfig
+from mars_multisensor_mae.configs.schema import DigitalHubConfig
 from mars_multisensor_mae.logs.tracker import flat_run_name
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
-from configs.load import load_config
-from configs.paths import ENV_PATH, REPO_ROOT
-from configs.schema import Config
+from shared.configs.paths import ENV_PATH, REPO_ROOT
+from shared.configs.schema import PretrainedConfig
 
 MINTED_FROM = ("DHCORE_ISSUER", "DHCORE_CLIENT_ID")
 PYTHONPATH = "/shared:/shared/src:/shared/scripts"
@@ -41,7 +40,7 @@ if PYTHONPATH in os.environ.get("PYTHONPATH", ""):
     )
 
 
-def requested_read_workers(config: Config, stage: str) -> int:
+def requested_read_workers(config: PretrainedConfig, stage: str) -> int:
     """Return how many processes read tiles beside one stage's work, twice its cores.
 
     Args:
@@ -60,10 +59,11 @@ def run_stage(stage: str, run: Callable, composed: DictConfig) -> None:
     Args:
         stage: Which stage, naming its handler, registration and resources.
         run: The handler, which a run here calls the function under.
-        composed: What Hydra composed, the benchmark's sections and its switches.
+        composed: What Hydra composed, the task's sections and its switches.
     """
-    sections = {one.name for one in fields(Config)}
-    switches = {key: composed[key] for key in composed if key not in sections}
+    switches = {
+        key: composed[key] for key in composed if not OmegaConf.is_dict(composed[key])
+    }
     overrides = [
         one
         for one in HydraConfig.get().overrides.task
@@ -76,7 +76,9 @@ def run_stage(stage: str, run: Callable, composed: DictConfig) -> None:
         # The platform calls the handler, a run here the function under it.
         run.__wrapped__(**arguments)
         return
-    platform = load_config(arguments["run_name"], arguments["overrides"])[0].digitalhub
+    platform = OmegaConf.to_object(
+        OmegaConf.merge(OmegaConf.structured(DigitalHubConfig), composed.digitalhub)
+    )
     asked = platform.stages[stage]
     # The job installs the repository's requirements itself, so no image is built
     function = dh.get_or_create_project(platform.project).new_function(

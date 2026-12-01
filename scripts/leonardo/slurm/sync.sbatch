@@ -9,6 +9,6 @@
 #SBATCH --time=01:00:00
 set -euo pipefail
 for run in "$1"/wandb/offline-run-*; do
-    "$UV_PROJECT_ENVIRONMENT/bin/python" -c 'import sys; from pathlib import Path; from logs.benchmark import FINETUNE; from mars_multisensor_mae.logs.tracker import sync_offline_run; sync_offline_run(Path(sys.argv[1]), [FINETUNE])' "$run"
+    "$UV_PROJECT_ENVIRONMENT/bin/python" -c 'import sys; from pathlib import Path; from swim.logs.benchmark import FINETUNE; from mars_multisensor_mae.logs.tracker import sync_offline_run; sync_offline_run(Path(sys.argv[1]), [FINETUNE])' "$run"
 done
 rm -rf "$1"

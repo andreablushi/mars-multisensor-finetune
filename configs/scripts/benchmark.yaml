@@ -1,14 +1,16 @@
 # @package _global_
 defaults:
   - /config
+  - /swim@swim
+  - /lavaflow@lavaflow
   - /stage
   - _self_
 
-# The pretrained run benchmarked, <group>/<name>, naming the tracked runs.
+# The pretrained run benchmarked on every task, <group>/<name>, naming the tracked runs.
 run_name: ???
-# Whether only the heads are fine-tuned and logged; both phases when neither is asked.
+# Whether only the SWIM heads are fine-tuned and logged; both phases when neither is asked.
 finetune: false
-# Whether only the logged heads are evaluated on the test tiles.
+# Whether only the logged SWIM heads are evaluated on the test tiles.
 evaluate: false
 # The baseline benchmarked in place of the logged model, random, momo or null.
 baseline: null

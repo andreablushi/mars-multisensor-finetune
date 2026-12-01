@@ -13,8 +13,8 @@ from ice_consistency.models import IceLabel
 from mars_multisensor_dataset.common.disk import parquet
 from mars_multisensor_mae.dataset.store import DatasetBuild
 
-from configs.paths import build_root
-from configs.schema import Config
+from shared.configs.paths import build_root
+from shared.configs.schema import PretrainedConfig
 
 
 def missing_object(root: Path, path: str) -> NoReturn:
@@ -30,7 +30,7 @@ def missing_object(root: Path, path: str) -> NoReturn:
     raise FileNotFoundError(f"{root / path} is missing: send it from DigitalHub")
 
 
-def published_dataset_build(config: Config, build: str) -> DatasetBuild:
+def published_dataset_build(config: PretrainedConfig, build: str) -> DatasetBuild:
     """Return one published build of the dataset, read off disk.
 
     Args:
@@ -43,7 +43,9 @@ def published_dataset_build(config: Config, build: str) -> DatasetBuild:
     return published_build(config, f"{config.dataset.version}-dataset-{build}")
 
 
-def published_build(config: Config, name: str, subfolder: str = "") -> DatasetBuild:
+def published_build(
+    config: PretrainedConfig, name: str, subfolder: str = ""
+) -> DatasetBuild:
     """Return one published build, read off disk from a folder of it.
 
     Args:
@@ -74,7 +76,7 @@ def published_build(config: Config, name: str, subfolder: str = "") -> DatasetBu
     return held
 
 
-def published_ice_labels(config: Config) -> dict[str, IceLabel]:
+def published_ice_labels(config: PretrainedConfig) -> dict[str, IceLabel]:
     """Return the ice SWIM finds under every tile it covers, read off disk.
 
     Args:

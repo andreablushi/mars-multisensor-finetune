@@ -30,7 +30,7 @@ requires = ["uv_build>=0.10.2,<0.11.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["architecture", "configs", "dataset", "evaluation", "finetuning", "interface", "logs"]
+module-name = ["lava_flow", "shared", "swim"]
 
 [dependency-groups]
 dev = [

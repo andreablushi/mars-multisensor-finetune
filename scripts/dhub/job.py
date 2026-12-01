@@ -11,6 +11,8 @@ from digitalhub_runtime_python.utils.inputs import compose_inputs
 UV = "/opt/nuclio/uv/uv"
 
 HANDLERS = {
+    "swim": "scripts.benchmark_swim:run_swim",
+    "lavaflow": "scripts.benchmark_lavaflow:run_lavaflow",
     "benchmark": "scripts.benchmark:run_benchmark",
 }
 

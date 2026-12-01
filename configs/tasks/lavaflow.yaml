@@ -1,0 +1,6 @@
+# @package _global_
+# The lava flow retrieval's sections over the shared ones.
+defaults:
+  - /config
+  - /lavaflow@lavaflow
+  - _self_

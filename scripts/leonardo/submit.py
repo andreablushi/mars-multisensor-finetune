@@ -9,12 +9,12 @@ import sys
 from hydra import compose, initialize_config_dir
 from mars_multisensor_mae.logs.tracker import downloaded_artifact
 
-from configs.load import logged_pretrained_config
-from configs.paths import ARTIFACTS_ROOT, CONFIGS_ROOT, logged_config_path
-from configs.schema import Config
+from shared.configs.load import logged_pretrained_config
+from shared.configs.paths import ARTIFACTS_ROOT, CONFIGS_ROOT, logged_config_path
+from shared.configs.schema import PretrainedConfig
 
 
-def requested_read_workers(config: Config, stage: str) -> int:
+def requested_read_workers(config: PretrainedConfig, stage: str) -> int:
     """Return how many processes read tiles beside a stage in a SLURM job.
 
     Args:
@@ -29,7 +29,7 @@ def requested_read_workers(config: Config, stage: str) -> int:
 
 if __name__ == "__main__":
     with initialize_config_dir(str(CONFIGS_ROOT), version_base="1.3"):
-        composed = compose("scripts/benchmark", overrides=sys.argv[1:])
+        composed = compose(f"scripts/{sys.argv[1]}", overrides=sys.argv[2:])
     if composed.baseline == "momo":
         sys.exit("momo is benchmarked on DigitalHub: a job here cannot fetch it")
     path = logged_config_path(composed.run_name)

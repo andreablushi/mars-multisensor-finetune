@@ -1,6 +1,6 @@
 #!/bin/bash
-# Submits one benchmark from a Leonardo login node:
-#   scripts/leonardo/slurm/submit.sh benchmark run_name=<group>/<name> [finetune=true] [key=value ...]
+# Submits one benchmark stage from a Leonardo login node, every task or one alone:
+#   scripts/leonardo/slurm/submit.sh benchmark|benchmark_swim|benchmark_lavaflow run_name=<group>/<name> [finetune=true] [key=value ...]
 # Downloads here the config and the model it reads from W&B, queues the offline GPU job,
 # then the sync job on lrd_all_serial once it succeeds. Everything the jobs write sits in
 # one folder under $WORK/jobs, removed by the sync; SLURM logs go to $WORK/logs.
@@ -25,7 +25,7 @@ export WANDB_DIR=$MAE_OUTPUT_ROOT
 export WANDB_DATA_DIR=$MAE_OUTPUT_ROOT/wandb-data
 export WANDB_CACHE_DIR=$MAE_OUTPUT_ROOT/wandb-cache
 trap 'rm -rf "$MAE_OUTPUT_ROOT"' ERR
-"$UV_PROJECT_ENVIRONMENT/bin/python" scripts/leonardo/submit.py "${@:2}"
+"$UV_PROJECT_ENVIRONMENT/bin/python" scripts/leonardo/submit.py "$stage" "${@:2}"
 logs=$WORK/logs/%x-%j.out
 job=$(sbatch --parsable --job-name="$stage-$flat" --output="$logs" "scripts/leonardo/slurm/$stage.sbatch" "${@:2}")
 trap - ERR

@@ -18,14 +18,14 @@ from mars_multisensor_dataset.common.disk import parquet
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from urllib3.exceptions import SSLError
 
-from configs.paths import build_root
-from configs.schema import Config
+from shared.configs.paths import build_root
+from shared.configs.schema import PretrainedConfig
 
 BROKEN_READS = (ClientError, ResponseStreamingError, SSLError)
 REFRESH_LOCK = Path(tempfile.gettempdir()) / "dhcore-refresh.lock"
 
 
-def published_dataset_build(config: Config, build: str) -> DatasetBuild:
+def published_dataset_build(config: PretrainedConfig, build: str) -> DatasetBuild:
     """Return one published build of the dataset, read from the platform's store.
 
     Args:
@@ -38,7 +38,9 @@ def published_dataset_build(config: Config, build: str) -> DatasetBuild:
     return published_build(config, f"{config.dataset.version}-dataset-{build}")
 
 
-def published_build(config: Config, name: str, subfolder: str = "") -> DatasetBuild:
+def published_build(
+    config: PretrainedConfig, name: str, subfolder: str = ""
+) -> DatasetBuild:
     """Return one published build, read from a folder of the platform's store.
 
     Args:
@@ -102,7 +104,7 @@ def published_build(config: Config, name: str, subfolder: str = "") -> DatasetBu
     return held
 
 
-def published_ice_labels(config: Config) -> dict[str, IceLabel]:
+def published_ice_labels(config: PretrainedConfig) -> dict[str, IceLabel]:
     """Return the ice SWIM finds under every tile it covers, read straight into memory.
 
     Args:

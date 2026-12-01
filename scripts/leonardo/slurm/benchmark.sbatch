@@ -1,5 +1,5 @@
 #!/bin/bash
-# Benchmarks one logged model offline on one A100 and 8 cores, a quarter of a Booster node:
+# Benchmarks one logged model on every task offline on one A100 and 8 cores, a quarter of a Booster node:
 #   sbatch scripts/leonardo/slurm/benchmark.sbatch run_name=<group>/<name> [finetune=true] [key=value ...]
 # submitted by submit.sh, which downloaded what it reads into the folder it writes in.
 #SBATCH --partition=boost_usr_prod

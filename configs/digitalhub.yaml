@@ -8,9 +8,17 @@ repository: https://github.com/andreablushi/mars-multisensor-finetune
 python_version: PYTHON3_13
 base_image: python:3.13-slim
 
-# Function, profile and resources of the stage; tile readers are twice the cores.
+# Function, profile and resources of each stage; tile readers are twice the cores.
 stages:
-  benchmark:
-    function: benchmark-mae
+  swim:
+    function: benchmark-swim
     profile: 1xv100-shared
     resources: {cpu: "4", mem: 24Gi, disk: 240Gi}
+  lavaflow:
+    function: benchmark-lavaflow
+    profile: 1xv100-shared
+    resources: {cpu: "4", mem: 16Gi, disk: 60Gi}
+  benchmark:
+    function: benchmark-mae
+    profile: ${digitalhub.stages.swim.profile}
+    resources: ${digitalhub.stages.swim.resources}

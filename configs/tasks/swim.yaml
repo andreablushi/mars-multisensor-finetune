@@ -1,0 +1,6 @@
+# @package _global_
+# The SWIM benchmark's sections over the shared ones.
+defaults:
+  - /config
+  - /swim@swim
+  - _self_
