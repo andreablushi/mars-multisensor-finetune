@@ -21,7 +21,11 @@ from mars_multisensor_mae.logs.images.panels import (
 
 from dataset.loader import TARGETS
 
-TITLES = {"attentive-probe": "Attentive Probe", "fine-tune": "Fine-tuning"}
+TITLES = {
+    "attentive-probe": "Attentive Probe",
+    "fine-tune": "Fine-tuning",
+    "lora": "LoRA",
+}
 
 VIRIDIS_RGB = np.array(
     [(68, 1, 84), (59, 82, 139), (33, 145, 140), (94, 201, 98), (253, 231, 37)]
