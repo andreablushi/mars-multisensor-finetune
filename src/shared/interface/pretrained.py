@@ -27,12 +27,37 @@ class Pretrained(nn.Module, ABC):
         self.model = model
 
     @abstractmethod
-    def fine_tuned_parts(self) -> list[nn.Module]:
+    def finetuned_parts(self) -> list[nn.Module]:
         """Return the parts fine-tuning trains and LoRA adapts.
 
         Returns:
             parts: The parts, each trained whole.
         """
+
+    @abstractmethod
+    def finetuned_blocks(self) -> list[list[nn.Parameter]]:
+        """Return the fine-tuned parameters of each level of blocks, then what follows.
+
+        Returns:
+            levels: Each level's parameters from the input, the last after every block.
+        """
+
+    def finetuned_layers(self) -> list[list[nn.Parameter]]:
+        """Return the fine-tuned parameters by layer, as layer decay reads them.
+
+        Returns:
+            layers: The parameters outside every block, then each level of blocks
+                and what follows them.
+        """
+        levels = self.finetuned_blocks()
+        inside = {id(one) for level in levels for one in level}
+        first = [
+            one
+            for part in self.finetuned_parts()
+            for one in part.parameters()
+            if id(one) not in inside
+        ]
+        return [first, *levels]
 
     def frozen_copy(self, weights_shared: bool) -> Pretrained:
         """Return a copy, every weight frozen.

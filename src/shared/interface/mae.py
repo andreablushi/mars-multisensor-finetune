@@ -24,10 +24,32 @@ class PretrainedMAE(Pretrained):
         for encoder in self.model.encoders.values():
             encoder.checkpointed = False
 
-    def fine_tuned_parts(self) -> list[nn.Module]:
+    def finetuned_parts(self) -> list[nn.Module]:
         """Return the instrument encoders and the cross-sensor encoder.
 
         Returns:
             parts: The encoders and the cross-sensor encoder.
         """
         return [self.model.encoders, self.model.crossencoder]
+
+    def finetuned_blocks(self) -> list[list[nn.Parameter]]:
+        """Return the encoders' blocks level by level, then the cross-sensor encoder's.
+
+        Returns:
+            levels: Every encoder's block at each depth, the last joined by the
+                encoders' norms and the cross-sensor CLS they feed; each cross-sensor
+                block; and its last norm.
+        """
+        encoders, crossencoder = self.model.encoders.values(), self.model.crossencoder
+        levels = [
+            [one for block in level for one in block.parameters()]
+            for level in zip(*(encoder.blocks.blocks for encoder in encoders))
+        ]
+        levels[-1] += [
+            one for encoder in encoders for one in encoder.blocks.norm.parameters()
+        ] + [crossencoder.cls]
+        return [
+            *levels,
+            *([*block.parameters()] for block in crossencoder.blocks.blocks),
+            [*crossencoder.blocks.norm.parameters()],
+        ]

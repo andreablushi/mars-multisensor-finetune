@@ -38,6 +38,8 @@ finetune:
   head_learning_rate: 0.001
   # Fine-tuning trains the encoders and the cross-sensor encoder whole.
   encoder_learning_rate: 0.0001
+  # Fine-tuned rate of each layer over the next one's, as MAE fine-tunes a ViT-B (He et al. 2022).
+  layer_decay: 0.65
   # Peak learning rate of the LoRA updates, ten times the encoders' (Biderman et al. 2024).
   lora_learning_rate: 0.001
   weight_decay: 0.05

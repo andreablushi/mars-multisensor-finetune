@@ -59,7 +59,7 @@ class LoRAModel(nn.Module):
         super().__init__()
         self.pretrained = pretrained.frozen_copy(True)
         with named_rng(seed, "benchmark/lora"):
-            for part in self.pretrained.fine_tuned_parts():
+            for part in self.pretrained.finetuned_parts():
                 insert_lora_adapters(part, rank, alpha)
         with named_rng(seed, "benchmark/probe"):
             self.probe = AttentiveProbe(dim, heads, depth, len(TARGETS))

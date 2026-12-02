@@ -10,10 +10,21 @@ from shared.interface.pretrained import Pretrained
 class PretrainedMOMO(Pretrained):
     """MOMO's ViT reading CTX, its `MOMOBaseline` the model, every part fine-tuned."""
 
-    def fine_tuned_parts(self) -> list[nn.Module]:
+    def finetuned_parts(self) -> list[nn.Module]:
         """Return MOMO whole.
 
         Returns:
             parts: MOMO itself.
         """
         return [self.model]
+
+    def finetuned_blocks(self) -> list[list[nn.Parameter]]:
+        """Return each of MOMO's blocks, then its last norm.
+
+        Returns:
+            levels: Each block's parameters, then the last norm's.
+        """
+        return [
+            *([*block.parameters()] for block in self.model.blocks),
+            [*self.model.norm.parameters()],
+        ]

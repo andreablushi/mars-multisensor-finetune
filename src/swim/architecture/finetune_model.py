@@ -33,7 +33,7 @@ class FinetunedModel(nn.Module):
         """
         super().__init__()
         self.pretrained = pretrained.frozen_copy(False)
-        for part in self.pretrained.fine_tuned_parts():
+        for part in self.pretrained.finetuned_parts():
             part.requires_grad_(True)
         with named_rng(seed, "benchmark/probe"):
             self.probe = AttentiveProbe(dim, heads, depth, len(TARGETS))
