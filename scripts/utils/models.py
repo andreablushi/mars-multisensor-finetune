@@ -6,6 +6,9 @@ from collections.abc import Mapping
 
 import torch
 from mars_multisensor_dataset.building.configs.ctx import LAYOUT
+from mars_multisensor_mae.architecture.components.acquisition_conditioning import (
+    AcquisitionEncoding,
+)
 from mars_multisensor_mae.architecture.load import (
     built_cross_sensor_mae,
     cross_sensor_mae_with_logged_weights,
@@ -73,6 +76,8 @@ def built_pretrained_model(
         config.model,
         config.dataset.patchsize,
         config.training.acquisition_in_encoders,
+        AcquisitionEncoding(config.training.acquisition_encoding),
+        config.training.acquisition_frequencies,
         config.training.seed,
     )
 

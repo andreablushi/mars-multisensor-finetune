@@ -52,12 +52,18 @@ class TrainingConfig:
         acquisition: Whether the decoders read the acquisition angles.
         acquisition_in_encoders: Whether the encoders read them too, true for runs
             that logged none.
+        acquisition_encoding: How the angles become the offset added to a token,
+            "linear" for runs that logged none.
+        acquisition_frequencies: How many multiples of each angle a Fourier encoding
+            reads.
         seed: What the model's initial weights, the probes' included, are drawn
             from, the dataset's seed for runs that logged none.
     """
 
     acquisition: bool
     acquisition_in_encoders: bool = True
+    acquisition_encoding: str = "linear"
+    acquisition_frequencies: int = 4
     seed: int = II("dataset.seed")
 
 
