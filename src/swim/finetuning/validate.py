@@ -28,8 +28,7 @@ def validation_scores(
 
     Args:
         models: Each protocol's model, on the device.
-        loader: The split, in batches, each tile read as the budget crops covering
-            SWIM's points.
+        loader: The split, in batches of whole tiles beside their names.
         targets: SWIM's value of every point for each target, keyed by the tile.
             (P * P, Z)
         share: What the share of the tiles trained on is logged as.
@@ -39,8 +38,10 @@ def validation_scores(
         scores: Each protocol's RMSE and R2 of every target.
     """
     predictions = {protocol: {} for protocol in models}
-    for batch in loader:
-        for protocol, held in predicted_tiles_by_model(models, batch, device).items():
+    for batch, tiles in loader:
+        for protocol, held in predicted_tiles_by_model(
+            models, batch, tiles, device
+        ).items():
             predictions[protocol].update(held)
     return [
         score

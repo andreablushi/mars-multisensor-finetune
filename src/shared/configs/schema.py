@@ -27,6 +27,7 @@ class DatasetConfig:
         acquisition: The acquisition angles of each instrument, as the index names them.
         patchsize: A patch's extent per axis and instrument, an omitted axis whole.
         budget: How many patches of each instrument a crop keeps.
+        budget_scale: The most a training batch's budget is multiplied by.
         seed: The number every named draw derives its own seed from.
     """
 
@@ -37,6 +38,7 @@ class DatasetConfig:
     acquisition: dict[str, list[str]]
     patchsize: dict[str, dict[str, int]]
     budget: dict[str, int]
+    budget_scale: float
     seed: int
     stats_version: str = "${dataset.version}"
     root: str = "data/dataset"

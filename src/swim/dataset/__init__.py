@@ -1,1 +1,1 @@
-"""Reading SWIM's targets under the tiles, their split, and the crops covering them."""
+"""Reading SWIM's targets under the tiles, the training crops, and their split."""

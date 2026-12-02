@@ -17,7 +17,7 @@ from wandb.sdk.wandb_run import Run
 
 from swim.architecture import BenchmarkModel
 from swim.configs.schema import SwimConfig
-from swim.dataset.loader import read_budget_crops_batch, read_covering_crops_batch
+from swim.dataset.loader import read_budget_crops_batch
 from swim.finetuning.optimizer import optimizer_and_schedule
 from swim.finetuning.step import trained_step_loss
 from swim.finetuning.validate import best_validation_weights, validation_scores
@@ -74,7 +74,7 @@ def finetune(
         settings.min_steps,
     )
     validate_every = math.ceil(num_steps / swim_config.validation.per_share)
-    # Training reads budget crops, validation the covering crops the test reads
+    # Training reads budget crops, validation whole tiles as the test does
     training = tile_loader(
         build,
         training,
@@ -94,13 +94,12 @@ def finetune(
         build,
         validation,
         layout,
-        budget,
+        None,
         1.0,
         seed,
         swim_config.evaluation.batch_size,
         workers,
         False,
-        read_batch=partial(read_covering_crops_batch, targets=targets),
     )
     optimizers = {
         protocol: optimizer_and_schedule(

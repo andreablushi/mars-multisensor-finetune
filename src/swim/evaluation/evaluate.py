@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from functools import partial
 
 import numpy as np
 import torch
@@ -15,7 +14,6 @@ from wandb.sdk.wandb_run import Run
 
 from swim.architecture import BenchmarkModel
 from swim.configs.schema import SwimConfig
-from swim.dataset.loader import read_covering_crops_batch
 from swim.evaluation.metrics import ice_consistency_scores
 from swim.evaluation.predict import predicted_tiles_by_model
 from swim.logs.benchmark import log_benchmark
@@ -28,7 +26,6 @@ def evaluate(
     test: Sequence[str],
     targets: Mapping[str, np.ndarray],
     layout: PatchLayout,
-    budget: Mapping[str, int],
     swim_config: SwimConfig,
     seed: int,
     workers: int,
@@ -46,7 +43,6 @@ def evaluate(
             tile over at least the test tiles. (P * P, Z)
         layout: How each instrument is cut into patches, and the shape the model
             reads one in.
-        budget: How many patches of each instrument a test crop keeps.
         swim_config: The instruments the models read, how many tiles one batch
             holds, and the tiles drawn over which instrument's observations.
         seed: What fixes each fixed cut.
@@ -60,13 +56,12 @@ def evaluate(
         build,
         test,
         layout.only(swim_config.instruments),
-        budget,
+        None,
         1.0,
         seed,
         drawing.batch_size,
         workers,
         False,
-        read_batch=partial(read_covering_crops_batch, targets=targets),
     )
     flat = {
         (share, protocol): model
@@ -76,8 +71,8 @@ def evaluate(
     for model in flat.values():
         model.eval()
     predictions = {key: {} for key in flat}
-    for batch in loader:
-        for key, held in predicted_tiles_by_model(flat, batch, device).items():
+    for batch, tiles in loader:
+        for key, held in predicted_tiles_by_model(flat, batch, tiles, device).items():
             predictions[key].update(held)
     drawn = list(models)[-1]
     by_tile = build.read_observation_metadata()

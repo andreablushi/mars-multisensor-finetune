@@ -87,7 +87,7 @@ class SwimEvaluationConfig:
 
     Attributes:
         batch_size: How many tiles one validation or test batch holds, each read
-            as the budget crops covering SWIM's points.
+            whole.
         tiles: The test tiles drawn as SWIM's grid beside the predicted ones, in
             qualitative order.
         shown: The instrument whose every observation of a tile is drawn beneath.
@@ -109,7 +109,8 @@ class SwimConfig:
         protocols: The protocols trained and evaluated, as PROTOCOLS names them.
         folds: How many equal folds the labelled tiles are dealt into, the first
             testing, the second validating and the rest training.
-        fractions: The shares of the training tiles each protocol is trained on.
+        shares: How many training tiles each share holds, each protocol trained on
+            each share alone.
         probe: The head's architecture.
         lora: The LoRA protocol's updates.
         finetune: How the head is trained.
@@ -121,7 +122,7 @@ class SwimConfig:
     instruments: list[str]
     protocols: list[str]
     folds: int
-    fractions: list[float]
+    shares: list[int]
     probe: ProbeConfig
     lora: LoRAConfig
     finetune: FinetuneConfig

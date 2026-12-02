@@ -1,4 +1,4 @@
-"""Reading SWIM's targets under the tiles, and the crops scored on them."""
+"""Reading SWIM's targets under the tiles, and the training crops scored on them."""
 
 from __future__ import annotations
 
@@ -13,11 +13,7 @@ from ice_consistency.configs import GRID_SPACING_KM
 from ice_consistency.models import IceLabel
 from mars_multisensor_dataset.common.maths.physics import METRES_PER_KM
 from mars_multisensor_mae.architecture.models.tokens import Tokens
-from mars_multisensor_mae.dataset.loader import (
-    padded_tokens,
-    read_cached_batch,
-    read_cached_tile,
-)
+from mars_multisensor_mae.dataset.loader import read_cached_batch
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
 
@@ -96,66 +92,6 @@ def read_budget_crops_batch(
     scored = [reached_swim_points(held[kept]) for held, kept in zip(spots, present)]
     return SwimBatch(
         tokens, tiles, np.stack([targets[tile] for tile in tiles]), np.stack(scored)
-    )
-
-
-def read_covering_crops_batch(
-    identities: Sequence[str],
-    build: DatasetBuild,
-    layout: PatchLayout,
-    budget: Mapping[str, int],
-    targets: Mapping[str, np.ndarray],
-    cache: bool = True,
-) -> SwimBatch:
-    """Return each tile of a batch as the budget crops that cover SWIM's points.
-
-    Args:
-        identities: The tiles of the batch.
-        build: The build the tiles are read from.
-        layout: How each instrument is cut into patches, and the shape the model
-            reads one in.
-        budget: How many patches of each instrument a crop keeps.
-        targets: SWIM's value of every point for each target, keyed by the tile.
-            (P * P, Z)
-        cache: Whether a tile missing from the cache is kept there once cut.
-
-    Returns:
-        batch: The crops, their targets and the points each predicts: those within
-            reach of its measured patches, and those of no crop in the crop centred
-            nearest them.
-    """
-    samples, tiles, scored = [], [], []
-    for identity in identities:
-        sample = read_cached_tile(build, identity, layout, cache)
-        grounds = sample.measured_ground_spots  # (G, 2)
-        apart = np.linalg.norm(SWIM_POINTS[:, None] - grounds[None], axis=-1)
-        left = apart.min(1) <= REACH_M
-        centres, reached = [], []
-        # Each crop is centred on the spot nearest the first point no crop reaches yet
-        while left.any() or not centres:
-            first = int(np.argmax(left))
-            centre = grounds[apart[first].argmin()]
-            crop = sample.budget_cut(budget, centre)
-            near = reached_swim_points(crop.measured_ground_spots)
-            near[first] = True
-            left &= ~near
-            centres.append(centre)
-            reached.append(near)
-            samples.append(build.normalised_sample(crop))
-        reached = np.stack(reached)  # (C, P * P)
-        # A point no crop reaches is predicted by the crop centred nearest it
-        lone = ~reached.any(0)
-        nearest = np.linalg.norm(
-            SWIM_POINTS[:, None] - np.stack(centres)[None], axis=-1
-        )
-        reached[nearest.argmin(1)[lone], np.flatnonzero(lone)] = True
-        tiles += [identity] * len(reached)
-        scored.append(reached)
-    return SwimBatch(
-        padded_tokens(samples),
-        tiles,
-        np.stack([targets[tile] for tile in tiles]),
-        np.concatenate(scored),
     )
 
 

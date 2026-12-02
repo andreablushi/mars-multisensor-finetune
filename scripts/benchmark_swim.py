@@ -98,7 +98,7 @@ def run_swim(
         raise ValueError(f"qualitative tiles outside the test split: {leaked}")
     targets = swim_targets_by_tile(labels)
     spread = np.stack([targets[tile] for tile in training]).std(axis=(0, 1))  # (Z,)
-    shares = training_shares(training, config.swim.fractions, config.dataset.seed)
+    shares = training_shares(training, config.swim.shares, config.dataset.seed)
     # Every share is validated on the same first tiles of one draw
     checked = named_sample(
         validation,
@@ -156,7 +156,6 @@ def run_swim(
             test,
             targets,
             layout,
-            config.dataset.budget,
             config.swim,
             config.dataset.seed,
             workers,
