@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 import torch
+from mars_multisensor_dataset.building.configs.ctx import LAYOUT
 from mars_multisensor_mae.architecture.load import built_cross_sensor_mae
 from mars_multisensor_mae.architecture.mae import CrossSensorMAE
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
+from mars_multisensor_mae.evaluation.baselines import MOMOBaseline
 from torch import Tensor
 
 from shared.configs.schema import PretrainedConfig
@@ -24,6 +26,24 @@ PROTOCOLS = {
     "fine-tune": FinetunedModel,
     "lora": LoRAModel,
 }
+
+
+def overrides_with_baseline_instruments(
+    overrides: list[str] | None, baseline: str | None
+) -> list[str]:
+    """Return the overrides, CTX alone set as the instruments when the baseline is MOMO.
+
+    Args:
+        overrides: What to change in the configs, as dotted keys, or None.
+        baseline: Which baseline is benchmarked in place of the logged model, or None.
+
+    Returns:
+        overrides: The same, with the instruments MOMO reads last when it is the one.
+    """
+    held = overrides or []
+    if baseline == MOMOBaseline.name:
+        return [*held, f"++model.instruments=[{LAYOUT.instrument}]"]
+    return held
 
 
 def built_pretrained_model(

@@ -12,7 +12,7 @@ from mars_multisensor_mae.architecture.load import cross_sensor_mae_with_logged_
 from mars_multisensor_mae.evaluation.baselines import RandomBaseline
 from mars_multisensor_mae.logs.tracker import console_logger, start_logging
 from omegaconf import DictConfig
-from utils.models import built_pretrained_model
+from utils.models import built_pretrained_model, overrides_with_baseline_instruments
 
 from lava_flow.configs import Config
 from lava_flow.evaluation import evaluate_lavaflow
@@ -45,9 +45,15 @@ def run_lavaflow(
             tracked run.
         overrides: What to change in the configs, as dotted keys, over the trained
             run's logged values and this repository's yamls.
-        baseline: "random" to retrieve with the MAE as its seed draws it.
+        baseline: "random" to retrieve with the MAE as its seed draws it, "momo"
+            skipping it, MOMO reading CTX alone.
     """
-    config, recorded = load_config(Config, STAGE, run_name, overrides or [])
+    config, recorded = load_config(
+        Config,
+        STAGE,
+        run_name,
+        overrides_with_baseline_instruments(overrides, baseline),
+    )
     settings = config.lavaflow
     name = sharad.LAYOUT.instrument
     if settings.build is None or name not in config.model.instruments:

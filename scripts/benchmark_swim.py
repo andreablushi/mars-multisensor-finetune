@@ -9,7 +9,6 @@ import numpy as np
 import torch
 from dhub.submit import run_stage
 from digitalhub_runtime_python import handler
-from mars_multisensor_dataset.building.configs.ctx import LAYOUT
 from mars_multisensor_mae.architecture.load import cross_sensor_mae_with_logged_weights
 from mars_multisensor_mae.configs.load import named_sample
 from mars_multisensor_mae.evaluation.baselines import MOMOBaseline, RandomBaseline
@@ -20,7 +19,11 @@ from mars_multisensor_mae.logs.tracker import (
     start_logging,
 )
 from omegaconf import DictConfig
-from utils.models import built_benchmark_model, built_pretrained_model
+from utils.models import (
+    built_benchmark_model,
+    built_pretrained_model,
+    overrides_with_baseline_instruments,
+)
 
 from shared.configs.load import load_config
 from shared.configs.paths import ARTIFACTS_ROOT
@@ -67,13 +70,14 @@ def run_swim(
             "random" keeping the seed's own weights, "momo" MOMO's on CTX alone.
 
     Raises:
-        ValueError: When MOMO is asked to read other instruments than CTX, or a
-            qualitative tile falls outside the test split.
+        ValueError: When a qualitative tile falls outside the test split.
     """
-    config, recorded = load_config(Config, STAGE, run_name, overrides or [])
-    alone = [LAYOUT.instrument]
-    if baseline == MOMOBaseline.name and config.swim.instruments != alone:
-        raise ValueError("momo reads CTX alone: pass ++model.instruments=[CTX]")
+    config, recorded = load_config(
+        Config,
+        STAGE,
+        run_name,
+        overrides_with_baseline_instruments(overrides, baseline),
+    )
     build = published_dataset_build(config, config.swim.build)
     model, device, layout = built_pretrained_model(config, build)
     workers = requested_read_workers(config, STAGE)
