@@ -64,7 +64,7 @@ swim:
   validation:
     # Tiles of the k-fold validation fold every validation reads, the first of one
     # draw.
-    sample_size: 1000
+    sample_size: 500
     # Validations of each share of the tiles, evenly apart, kept at its best R2.
     per_share: 4
 
