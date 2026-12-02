@@ -2,30 +2,23 @@
 
 from __future__ import annotations
 
-import os
-
 import hydra
-from dhub.submit import run_stage
+from dhub.store import published_build, published_dataset_build
+from dhub.submit import requested_read_workers, run_stage
 from digitalhub_runtime_python import handler
 from mars_multisensor_dataset.building.configs import sharad
-from mars_multisensor_mae.architecture.load import cross_sensor_mae_with_logged_weights
-from mars_multisensor_mae.evaluation.baselines import RandomBaseline
 from mars_multisensor_mae.logs.tracker import console_logger, start_logging
 from omegaconf import DictConfig
-from utils.models import built_pretrained_model, overrides_with_baseline_instruments
+from utils.models import (
+    benchmarked_pretrained_model,
+    built_pretrained_model,
+    overrides_with_baseline_instruments,
+)
 
-from lava_flow.configs import Config
-from lava_flow.evaluation import evaluate_lavaflow
-from lava_flow.logs import LAVAFLOW
+from lava_flow.configs.schema import Config
+from lava_flow.evaluation.evaluate import evaluate_lavaflow
+from lava_flow.logs.retrieval import LAVAFLOW
 from shared.configs.load import load_config
-from shared.configs.paths import ARTIFACTS_ROOT
-
-if "SLURM_JOB_ID" in os.environ:
-    from leonardo.store import published_build, published_dataset_build
-    from leonardo.submit import requested_read_workers
-else:
-    from dhub.store import published_build, published_dataset_build
-    from dhub.submit import requested_read_workers
 
 log = console_logger(__name__)
 
@@ -66,12 +59,11 @@ def run_lavaflow(
         recorded, run_name, LAVAFLOW, {"device": str(device), "baseline": baseline}
     )
     log.info("%s of %s on %s", LAVAFLOW, run_name, device)
-    if baseline != RandomBaseline.name:
-        model = cross_sensor_mae_with_logged_weights(
-            model, run, run_name, ARTIFACTS_ROOT
-        )
+    pretrained = benchmarked_pretrained_model(
+        config, baseline, model, layout, device, run, run_name
+    )
     evaluate_lavaflow(
-        model.eval(),
+        pretrained.model.eval(),
         published_build(
             config, f"{config.dataset.version}-{settings.build}", "dataset"
         ),

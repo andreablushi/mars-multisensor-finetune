@@ -106,6 +106,7 @@ class SwimConfig:
         build: The build whose labelled tiles are read, published as
             <version>-dataset-<build>.
         instruments: The instruments the head reads.
+        protocols: The protocols trained and evaluated, as PROTOCOLS names them.
         folds: How many equal folds the labelled tiles are dealt into, the first
             testing, the second validating and the rest training.
         fractions: The shares of the training tiles each protocol is trained on.
@@ -118,6 +119,7 @@ class SwimConfig:
 
     build: str
     instruments: list[str]
+    protocols: list[str]
     folds: int
     fractions: list[float]
     probe: ProbeConfig

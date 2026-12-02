@@ -35,7 +35,6 @@ def finetune(
     budget: Mapping[str, int],
     swim_config: SwimConfig,
     workers: int,
-    num_steps: int,
     seed: int,
     device: torch.device,
     run: Run,
@@ -55,10 +54,10 @@ def finetune(
         layout: How each instrument read is cut into patches, and the shape the
             model reads one in.
         budget: How many patches of each instrument a training tile keeps.
-        swim_config: How the heads train, how often they are validated, and
-            how many tiles one validation batch holds.
+        swim_config: How the heads train and for how many passes over the tiles,
+            how often they are validated, and how many tiles one validation batch
+            holds.
         workers: How many processes read tiles beside the training.
-        num_steps: How many steps the models train for.
         seed: What fixes the order of the training tiles and the validation crops.
         device: Where the models run.
         run: The tracked run every step is logged to.
@@ -69,6 +68,11 @@ def finetune(
             keyed by protocol, then by parameter.
     """
     settings = swim_config.finetune
+    # Each share trains for its passes, never fewer than the fewest steps
+    num_steps = max(
+        round(settings.passes * len(training) / settings.batch_size),
+        settings.min_steps,
+    )
     validate_every = math.ceil(num_steps / swim_config.validation.per_share)
     # Training reads budget crops, validation the covering crops the test reads
     training = tile_loader(

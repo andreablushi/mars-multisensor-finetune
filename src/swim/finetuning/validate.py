@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader
 
 from swim.architecture import BenchmarkModel
 from swim.evaluation.metrics import IceScore, ice_consistency_scores
-from swim.evaluation.predict import ice_consistency_predictions_by_model
+from swim.evaluation.predict import predicted_tiles_by_model
 
 log = console_logger(__name__)
 
@@ -38,14 +38,13 @@ def validation_scores(
     Returns:
         scores: Each protocol's RMSE and R2 of every target.
     """
-    predictions = ice_consistency_predictions_by_model(
-        {(share, protocol): model for protocol, model in models.items()},
-        loader,
-        device,
-    )
+    predictions = {protocol: {} for protocol in models}
+    for batch in loader:
+        for protocol, held in predicted_tiles_by_model(models, batch, device).items():
+            predictions[protocol].update(held)
     return [
         score
-        for (_, protocol), held in predictions.items()
+        for protocol, held in predictions.items()
         for score in ice_consistency_scores(held, targets, share, protocol)
     ]
 

@@ -1,12 +1,11 @@
-"""Predicting SWIM's points with one model, and with several over one split."""
+"""Predicting SWIM's points of one batch with one model, and with several."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Hashable, Mapping
 
 import torch
 from mars_multisensor_mae.architecture.models.context import Context
-from torch.utils.data import DataLoader
 
 from swim.architecture import BenchmarkModel
 from swim.dataset.loader import SwimBatch
@@ -40,35 +39,28 @@ def predict_ice_consistency(
     }
 
 
-def ice_consistency_predictions_by_model(
-    models: Mapping[tuple[str, str], BenchmarkModel],
-    loader: DataLoader,
-    device: torch.device,
-) -> dict[tuple[str, str], TilePredictions]:
-    """Return every model's prediction of each tile of one split.
+def predicted_tiles_by_model(
+    models: Mapping[Hashable, BenchmarkModel], batch: SwimBatch, device: torch.device
+) -> dict[Hashable, TilePredictions]:
+    """Return every model's prediction of each tile of one batch.
 
     Args:
-        models: Each model, on the device, keyed by share and protocol.
-        loader: The split, in batches, each tile read as the budget crops covering
-            SWIM's points.
+        models: Each model, on the device, in eval mode.
+        batch: The crops, a tile's crops side by side, and the points each predicts.
         device: Where the models run.
 
     Returns:
-        predictions: Each model's prediction of every tile, keyed as the models.
+        predictions: Each model's prediction of every tile of the batch, keyed as the
+            models.
     """
-    predictions = {key: {} for key in models}
-    with torch.no_grad():
-        for batch in loader:
-            tokens = {name: one.to(device) for name, one in batch.tokens.items()}
-            with torch.autocast(device.type, dtype=torch.float16):
-                # A frozen pretrained model is shared by every share, read once
-                contexts = {}
-                for key, model in models.items():
-                    if id(model.pretrained) not in contexts:
-                        contexts[id(model.pretrained)] = model.pretrained(tokens)
-                    predictions[key].update(
-                        predict_ice_consistency(
-                            model, batch, contexts[id(model.pretrained)]
-                        )
-                    )
+    tokens = {name: one.to(device) for name, one in batch.tokens.items()}
+    contexts, predictions = {}, {}
+    with torch.no_grad(), torch.autocast(device.type, dtype=torch.float16):
+        for key, model in models.items():
+            # A frozen pretrained model shared by several models is read once
+            if id(model.pretrained) not in contexts:
+                contexts[id(model.pretrained)] = model.pretrained(tokens)
+            predictions[key] = predict_ice_consistency(
+                model, batch, contexts[id(model.pretrained)]
+            )
     return predictions

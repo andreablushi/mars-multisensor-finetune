@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from contextlib import nullcontext
 from dataclasses import asdict, fields
@@ -11,10 +10,10 @@ from hydra import compose, initialize_config_dir
 from hydra.core.global_hydra import GlobalHydra
 from mars_multisensor_mae.configs.schema import ModelConfig
 from mars_multisensor_mae.logs.evaluation import EVALUATION
-from mars_multisensor_mae.logs.tracker import TRAINING, offline_tracking, tracked_run
+from mars_multisensor_mae.logs.tracker import TRAINING, tracked_run
 from omegaconf import OmegaConf
 
-from shared.configs.paths import CONFIGS_ROOT, logged_config_path
+from shared.configs.paths import CONFIGS_ROOT
 from shared.configs.schema import (
     DatasetConfig,
     EvaluationConfig,
@@ -41,13 +40,11 @@ def logged_pretrained_config(run_name: str) -> dict[str, object]:
         run_name: What the pretrained run is called, "random" for one never trained.
 
     Returns:
-        config: The logged config, read offline from the file the prepare step wrote.
+        config: The logged config.
 
     Raises:
         ValueError: When no training or evaluation run of the name is tracked.
     """
-    if offline_tracking():
-        return json.loads(logged_config_path(run_name).read_text())
     tracked = tracked_run(run_name, TRAINING) or tracked_run(run_name, EVALUATION)
     if tracked is None:
         raise ValueError(f"{run_name}: no training or evaluation run is tracked")

@@ -1,7 +1,6 @@
 # @package _global_
 defaults:
   - /tasks/swim
-  - /stage
   - _self_
 
 # The pretrained run benchmarked, <group>/<name>, naming the tracked runs.
@@ -12,3 +11,10 @@ finetune: false
 evaluate: false
 # The baseline benchmarked in place of the logged model, random, momo or null.
 baseline: null
+
+# Whether the stage is submitted to DigitalHub instead of running here.
+dh: false
+# Branch or tag a DigitalHub job runs.
+ref: main
+# MAE branch or tag a DigitalHub job installs, the local MAE checkout read here.
+mae_ref: main

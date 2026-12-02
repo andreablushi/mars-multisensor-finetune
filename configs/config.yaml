@@ -1,4 +1,16 @@
-# The sections every task reads from its own files; the pretrained run's come from W&B.
+# The sections every task reads from its own files, the pretrained run's from W&B,
+# and Hydra writing nothing.
 defaults:
   - digitalhub@digitalhub
+  - override /hydra/job_logging: none
+  - override /hydra/hydra_logging: none
   - _self_
+
+# No output folder, saved config or log file, a sweep's runs included.
+hydra:
+  run:
+    dir: .
+  sweep:
+    dir: .
+    subdir: .
+  output_subdir: null

@@ -71,7 +71,7 @@ def optimizer_and_schedule(
     decay = finetune_config.weight_decay
     trained = (
         layer_decay_groups(
-            model.pretrained.finetuned_layers(),
+            model.pretrained.finetuned_layers,
             finetune_config.encoder_learning_rate,
             decay,
             finetune_config.layer_decay,

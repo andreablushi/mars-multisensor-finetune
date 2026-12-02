@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 from mars_multisensor_mae.configs.load import named_rng
 from torch import Tensor, nn
@@ -10,20 +12,6 @@ from shared.interface.pretrained import Pretrained
 from swim.architecture.components.attentive_probe import AttentiveProbe
 from swim.architecture.components.lora_adapter import LoRALinear
 from swim.dataset.loader import TARGETS
-
-
-def insert_lora_adapters(module: nn.Module, rank: int, alpha: float) -> None:
-    """Replace every linear layer inside a module by itself with a LoRA update.
-
-    Args:
-        module: The module, changed in place.
-        rank: The rank of each update.
-        alpha: Each update's scale times the rank.
-    """
-    for parent in list(module.modules()):
-        for name, child in list(parent.named_children()):
-            if isinstance(child, nn.Linear):
-                setattr(parent, name, LoRALinear(child, rank, alpha))
 
 
 class LoRAModel(nn.Module):
@@ -57,10 +45,15 @@ class LoRAModel(nn.Module):
             alpha: Each update's scale times the rank.
         """
         super().__init__()
-        self.pretrained = pretrained.frozen_copy(True)
+        shared = {id(one): one for one in pretrained.parameters()}
+        self.pretrained = deepcopy(pretrained, shared).requires_grad_(False)
         with named_rng(seed, "benchmark/lora"):
-            for part in self.pretrained.finetuned_parts():
-                insert_lora_adapters(part, rank, alpha)
+            for part in self.pretrained.finetuned_parts:
+                for parent in list(part.modules()):
+                    for name, child in list(parent.named_children()):
+                        if isinstance(child, nn.Linear):
+                            # Insert a LoRA adapter beside the linear layer
+                            setattr(parent, name, LoRALinear(child, rank, alpha))
         with named_rng(seed, "benchmark/probe"):
             self.probe = AttentiveProbe(dim, heads, depth, len(TARGETS))
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -11,13 +10,9 @@ ENV_PATH = REPO_ROOT / ".env"
 
 CONFIGS_ROOT = REPO_ROOT / "configs"
 
-OUTPUT_ROOT = Path(os.environ.get("MAE_OUTPUT_ROOT", REPO_ROOT))
+ARTIFACTS_ROOT = REPO_ROOT / "artifacts"
 
-ARTIFACTS_ROOT = OUTPUT_ROOT / "artifacts"
-
-BENCHMARKS_ROOT = OUTPUT_ROOT / "benchmarks"
-
-LOGGED_CONFIG_FILE = "logged_config.json"
+BENCHMARKS_ROOT = REPO_ROOT / "benchmarks"
 
 
 def build_root(build: str, root: str) -> Path:
@@ -31,15 +26,3 @@ def build_root(build: str, root: str) -> Path:
         root: The build's folder.
     """
     return REPO_ROOT / root / build
-
-
-def logged_config_path(run_name: str) -> Path:
-    """Return where an offline job reads the config a pretrained run logged.
-
-    Args:
-        run_name: What the pretrained run is called.
-
-    Returns:
-        path: The config's file, written by the prepare step before the job.
-    """
-    return ARTIFACTS_ROOT / run_name / LOGGED_CONFIG_FILE

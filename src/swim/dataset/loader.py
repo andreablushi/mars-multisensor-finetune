@@ -1,4 +1,4 @@
-"""Reading SWIM's targets under the tiles, their split, and the crops scored on them."""
+"""Reading SWIM's targets under the tiles, and the crops scored on them."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from ice_consistency.configs import GRID_SPACING_KM
 from ice_consistency.models import IceLabel
 from mars_multisensor_dataset.common.maths.physics import METRES_PER_KM
 from mars_multisensor_mae.architecture.models.tokens import Tokens
-from mars_multisensor_mae.configs.load import named_seed
 from mars_multisensor_mae.dataset.loader import (
     padded_tokens,
     read_cached_batch,
@@ -21,15 +20,12 @@ from mars_multisensor_mae.dataset.loader import (
 )
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
-from sklearn.model_selection import StratifiedGroupKFold
 
 TARGETS = {
     "1_5m": "consistency_1_5m",
     "5m": "consistency_5m",
     "rs": "radar_surface_power",
 }
-
-SQUARE_DEG = 10.0
 
 REACH_M = GRID_SPACING_KM * METRES_PER_KM / 2
 
@@ -160,41 +156,6 @@ def read_covering_crops_batch(
         tiles,
         np.stack([targets[tile] for tile in tiles]),
         np.concatenate(scored),
-    )
-
-
-def balanced_kfold_tile_split(
-    labels: Mapping[str, IceLabel], folds: int, seed: int
-) -> tuple[list[str], list[str], list[str]]:
-    """Return the labelled tiles split by place into training, validation and test.
-
-    Args:
-        labels: Each tile's ice at both depths, keyed by the tile.
-        folds: How many equal folds the tiles are dealt into, the first testing, the
-            second validating and the rest training.
-        seed: The run's seed, which fixes the deal.
-
-    Returns:
-        training: The training tiles.
-        validation: The validation tiles.
-        test: The test tiles.
-    """
-    tiles = sorted(labels)
-    squares = [
-        (
-            math.floor(labels[tile].centre_lat / SQUARE_DEG),
-            math.floor(labels[tile].centre_lon / SQUARE_DEG),
-        )
-        for tile in tiles
-    ]
-    strata = [(labels[tile].ice_1_5m, labels[tile].ice_5m) for tile in tiles]
-    dealt = StratifiedGroupKFold(
-        folds, shuffle=True, random_state=named_seed(seed, "benchmark/split")
-    ).split(tiles, [str(one) for one in strata], [str(one) for one in squares])
-    test, validation, *rest = (held for _, held in dealt)
-    return tuple(
-        [tiles[at] for at in sorted(held)]
-        for held in (np.concatenate(rest), validation, test)
     )
 
 

@@ -2,29 +2,25 @@
 
 from __future__ import annotations
 
-from torch import nn
+from mars_multisensor_mae.evaluation.baselines import MOMOBaseline
 
 from shared.interface.pretrained import Pretrained
 
 
 class PretrainedMOMO(Pretrained):
-    """MOMO's ViT reading CTX, its `MOMOBaseline` the model, every part fine-tuned."""
+    """MOMO's ViT reading CTX, fine-tuned whole: each block one level, then its norm."""
 
-    def finetuned_parts(self) -> list[nn.Module]:
-        """Return MOMO whole.
+    def __init__(self, momo: MOMOBaseline) -> None:
+        """Hold MOMO, its weights left as they are.
 
-        Returns:
-            parts: MOMO itself.
+        Args:
+            momo: MOMO's ViT, as `MOMOBaseline` builds it.
         """
-        return [self.model]
-
-    def finetuned_blocks(self) -> list[list[nn.Parameter]]:
-        """Return each of MOMO's blocks, then its last norm.
-
-        Returns:
-            levels: Each block's parameters, then the last norm's.
-        """
-        return [
-            *([*block.parameters()] for block in self.model.blocks),
-            [*self.model.norm.parameters()],
-        ]
+        super().__init__(
+            momo,
+            [momo],
+            [
+                *([*block.parameters()] for block in momo.blocks),
+                [*momo.norm.parameters()],
+            ],
+        )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 from mars_multisensor_mae.configs.load import named_rng
 from torch import Tensor, nn
@@ -32,8 +34,8 @@ class FinetunedModel(nn.Module):
             seed: What fixes the probe as drawn.
         """
         super().__init__()
-        self.pretrained = pretrained.frozen_copy(False)
-        for part in self.pretrained.finetuned_parts():
+        self.pretrained = deepcopy(pretrained).requires_grad_(False)
+        for part in self.pretrained.finetuned_parts:
             part.requires_grad_(True)
         with named_rng(seed, "benchmark/probe"):
             self.probe = AttentiveProbe(dim, heads, depth, len(TARGETS))

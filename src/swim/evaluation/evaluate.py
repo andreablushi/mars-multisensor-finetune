@@ -17,7 +17,7 @@ from swim.architecture import BenchmarkModel
 from swim.configs.schema import SwimConfig
 from swim.dataset.loader import read_covering_crops_batch
 from swim.evaluation.metrics import ice_consistency_scores
-from swim.evaluation.predict import ice_consistency_predictions_by_model
+from swim.evaluation.predict import predicted_tiles_by_model
 from swim.logs.benchmark import log_benchmark
 from swim.logs.images.ice import ice_image
 
@@ -75,7 +75,10 @@ def evaluate(
     }
     for model in flat.values():
         model.eval()
-    predictions = ice_consistency_predictions_by_model(flat, loader, device)
+    predictions = {key: {} for key in flat}
+    for batch in loader:
+        for key, held in predicted_tiles_by_model(flat, batch, device).items():
+            predictions[key].update(held)
     drawn = list(models)[-1]
     by_tile = build.read_observation_metadata()
     images = [
