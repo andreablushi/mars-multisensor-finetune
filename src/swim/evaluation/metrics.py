@@ -31,28 +31,32 @@ class IceScore(NamedTuple):
 
 
 def root_mean_squared_error(predicted: np.ndarray, truth: np.ndarray) -> float:
-    """Return the root mean squared error of one target over every point.
+    """Return the root mean squared error of one target over its points with a value.
 
     Args:
         predicted: The prediction of every point. (T, P * P)
-        truth: SWIM's value there. (T, P * P)
+        truth: SWIM's value there, NaN where it has none. (T, P * P)
 
     Returns:
         rmse: The root of the mean squared difference.
     """
+    kept = np.isfinite(truth)
+    predicted, truth = predicted[kept], truth[kept]
     return float(np.sqrt(np.sum((predicted - truth) ** 2) / truth.size))
 
 
 def r_squared(predicted: np.ndarray, truth: np.ndarray) -> float:
-    """Return the coefficient of determination of one target over every point.
+    """Return the coefficient of determination of one target where it has a value.
 
     Args:
         predicted: The prediction of every point. (T, P * P)
-        truth: SWIM's value there. (T, P * P)
+        truth: SWIM's value there, NaN where it has none. (T, P * P)
 
     Returns:
         r2: One less the squared error over the spread of the truth around its mean.
     """
+    kept = np.isfinite(truth)
+    predicted, truth = predicted[kept], truth[kept]
     error = np.sum((predicted - truth) ** 2)
     return float(1 - error / np.sum((truth - truth.mean()) ** 2))
 
