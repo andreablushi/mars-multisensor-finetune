@@ -56,16 +56,15 @@ def optimizer_and_schedule(
 
     Args:
         model: The model, its frozen weights left out.
-        finetune_config: The probe's, the encoders' and the LoRA updates' peak
-            learning rates, the encoders' layer decay and the AdamW weight decay of
-            every matrix.
+        finetune_config: The probe's and the encoders' peak learning rates, the
+            encoders' layer decay and the AdamW weight decay of every matrix.
         warmup_steps: How many steps the rate climbs before the cosine decay.
         num_steps: How many steps the schedule runs for.
 
     Returns:
         optimizer: AdamW with torch's betas, the probe at the head rate and the MAE at
-            the encoder rate decayed layer by layer, or its LoRA updates at theirs,
-            vectors undecayed.
+            the encoder rate decayed layer by layer when fine-tuned, vectors
+            undecayed.
         scheduler: The warmup and cosine decay its rates follow.
     """
     decay = finetune_config.weight_decay
@@ -77,11 +76,7 @@ def optimizer_and_schedule(
             finetune_config.layer_decay,
         )
         if isinstance(model, FinetunedModel)
-        else decayed_parameter_groups(
-            [one for one in model.pretrained.parameters() if one.requires_grad],
-            finetune_config.lora_learning_rate,
-            decay,
-        )
+        else []
     )
     return grouped_optimizer_and_schedule(
         decayed_parameter_groups(

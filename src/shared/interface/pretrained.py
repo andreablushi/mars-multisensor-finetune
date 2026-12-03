@@ -14,7 +14,7 @@ class Pretrained(nn.Module):
 
     Attributes:
         model: The model itself, with the parts reading its tokens needs.
-        finetuned_parts: The parts fine-tuning trains and LoRA adapts, each whole.
+        finetuned_parts: The parts fine-tuning trains, each whole.
         finetuned_layers: The fine-tuned parameters outside every block, then each
             level of blocks and what follows them, as layer decay reads them.
     """
@@ -29,7 +29,7 @@ class Pretrained(nn.Module):
 
         Args:
             model: The model, whose `embed_tokens` hands an `EncodedBatch`.
-            finetuned_parts: The parts fine-tuning trains and LoRA adapts.
+            finetuned_parts: The parts fine-tuning trains.
             finetuned_blocks: The fine-tuned parameters of each level of blocks from
                 the input, the last after every block.
         """

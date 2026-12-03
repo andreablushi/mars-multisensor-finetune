@@ -22,7 +22,7 @@ uv run python scripts/benchmark.py run_name=<group>/<name>                      
 uv run python scripts/benchmark.py dh=true run_name=<group>/<name>                    # on DigitalHub
 uv run python scripts/benchmark.py dh=true mae_ref=<tag> run_name=<group>/<name>      # a model of an MAE branch
 uv run python scripts/benchmark_swim.py dh=true evaluate=true run_name=<group>/<name> # the logged heads alone
-uv run python scripts/benchmark_swim.py dh=true swim.protocols=[lora] run_name=<group>/<name>  # LoRA alone
+uv run python scripts/benchmark_swim.py dh=true swim.protocols=[fine-tune] run_name=<group>/<name>  # fine-tuning alone
 ```
 
 - The model is rebuilt from what its W&B training run logged: overrides change `swim.*`,

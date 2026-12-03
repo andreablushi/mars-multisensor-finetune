@@ -19,19 +19,6 @@ class ProbeConfig:
 
 
 @dataclass
-class LoRAConfig:
-    """The LoRA updates beside every linear layer of the parts fine-tuning trains.
-
-    Attributes:
-        rank: The rank of each update.
-        alpha: Each update's scale times the rank.
-    """
-
-    rank: int
-    alpha: float
-
-
-@dataclass
 class FinetuneConfig:
     """How the attentive probe is trained, frozen over the model and fine-tuned.
 
@@ -48,7 +35,6 @@ class FinetuneConfig:
             what follows their last block.
         layer_decay: What each fine-tuned layer's rate is multiplied by against the
             next one's.
-        lora_learning_rate: The LoRA updates' peak learning rate.
         weight_decay: The AdamW weight decay.
         max_grad_norm: The norm every step's gradient is clipped to.
     """
@@ -61,7 +47,6 @@ class FinetuneConfig:
     head_learning_rate: float
     encoder_learning_rate: float
     layer_decay: float
-    lora_learning_rate: float
     weight_decay: float
     max_grad_norm: float
 
@@ -112,7 +97,6 @@ class SwimConfig:
         shares: How many training tiles each share holds, each protocol trained on
             each share alone.
         probe: The head's architecture.
-        lora: The LoRA protocol's updates.
         finetune: How the head is trained.
         validation: How each share's head is picked.
         evaluation: How the head is measured.
@@ -124,7 +108,6 @@ class SwimConfig:
     folds: int
     shares: list[int]
     probe: ProbeConfig
-    lora: LoRAConfig
     finetune: FinetuneConfig
     validation: ValidationConfig
     evaluation: SwimEvaluationConfig
