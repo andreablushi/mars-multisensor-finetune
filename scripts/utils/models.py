@@ -27,14 +27,12 @@ from shared.interface.momo import PretrainedMOMO
 from shared.interface.pretrained import Pretrained
 from swim.architecture import BenchmarkModel
 from swim.architecture.finetune_model import FinetunedModel
-from swim.architecture.lora_model import LoRAModel
 from swim.architecture.probe_model import AttentiveProbeModel
 from swim.configs.schema import Config
 
 PROTOCOLS = {
     "attentive-probe": AttentiveProbeModel,
     "fine-tune": FinetunedModel,
-    "lora": LoRAModel,
 }
 
 
@@ -131,15 +129,15 @@ def built_benchmark_model(
     Args:
         config: What the run reads and the model it benchmarks.
         pretrained: The MAE or a baseline, its weights left as they are, shared by the
-            frozen and LoRA protocols.
+            frozen protocol.
         device: Where the models run.
         heads: The trained weights to load, keyed by protocol, then by parameter,
             or None to keep them as drawn.
 
     Returns:
-        models: Of the attentive probe over the frozen pretrained model, over a copy
-            with its fine-tuned parts trained and over one with LoRA updates, those
-            `swim.protocols` asks, on the device, keyed by protocol.
+        models: Of the attentive probe over the frozen pretrained model and over a
+            copy with its fine-tuned parts trained, those `swim.protocols` asks, on
+            the device, keyed by protocol.
     """
     drawn = (
         pretrained,
@@ -148,15 +146,9 @@ def built_benchmark_model(
         config.swim.probe.depth,
         config.training.seed,
     )
-    lora = config.swim.lora
     models = {}
     for protocol in config.swim.protocols:
-        model_class = PROTOCOLS[protocol]
-        model = (
-            model_class(*drawn, lora.rank, lora.alpha)
-            if model_class is LoRAModel
-            else model_class(*drawn)
-        ).to(device)
+        model = PROTOCOLS[protocol](*drawn).to(device)
         if heads:
             model.load_state_dict(model.state_dict() | dict(heads[protocol]))
         models[protocol] = model

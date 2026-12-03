@@ -12,9 +12,9 @@ swim:
   # Instruments the head reads.
   instruments: ${model.instruments}
 
-  # Protocols trained and evaluated, of attentive-probe, fine-tune and lora; a run
-  # of only some is tracked as <run>-<protocol>, one suffix per protocol.
-  protocols: [attentive-probe, fine-tune, lora]
+  # Protocols trained and evaluated, of attentive-probe and fine-tune; a run of only
+  # some is tracked as <run>-<protocol>, one suffix per protocol.
+  protocols: [attentive-probe, fine-tune]
 
   # Equal folds the labelled tiles are dealt into, by squares of SQUARE_DEG degrees
   # each dealt whole: the first tests, the second validates, the rest train.
@@ -28,13 +28,6 @@ swim:
   probe:
     # Cross-attention blocks the probe's points read the tokens through.
     depth: 1
-
-  # LoRA (Hu et al. 2021) beside every linear layer of the parts fine-tuning trains.
-  lora:
-    # Rank of each low-rank update.
-    rank: 16
-    # Update scale times the rank, the update multiplied by alpha / rank.
-    alpha: 16
 
   # How the attentive probe is trained, frozen over the model and fine-tuned.
   finetune:
@@ -54,8 +47,6 @@ swim:
     encoder_learning_rate: 0.0001
     # Fine-tuned rate of each layer over the next one's, as MAE fine-tunes a ViT-B (He et al. 2022).
     layer_decay: 0.65
-    # Peak learning rate of the LoRA updates, five times the encoders'.
-    lora_learning_rate: 0.0005
     weight_decay: 0.05
     # Norm every step's gradient is clipped to.
     max_grad_norm: 1.0

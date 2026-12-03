@@ -24,7 +24,6 @@ from swim.dataset.loader import TARGETS
 TITLES = {
     "attentive-probe": "Attentive Probe",
     "fine-tune": "Fine-tuning",
-    "lora": "LoRA",
 }
 
 VIRIDIS_RGB = np.array(
