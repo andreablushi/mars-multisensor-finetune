@@ -39,7 +39,7 @@ def coloured(
 
     Args:
         grey: The image from 0 to 1. (H, W)
-        value: What is coloured, clipped to the range. (H, W)
+        value: What is coloured, clipped to the range, NaN left grey. (H, W)
         low: The value coloured at the start of viridis.
         high: The value coloured at its end.
 
@@ -51,7 +51,10 @@ def coloured(
     colour = np.stack(
         [np.interp(share, anchors, channel) for channel in VIRIDIS_RGB.T], -1
     )
-    return (0.25 * grey[..., None] * 255 + 0.75 * colour).astype(np.uint8)
+    mixed = 0.25 * grey[..., None] * 255 + 0.75 * colour
+    return np.where(np.isnan(value)[..., None], grey[..., None] * 255, mixed).astype(
+        np.uint8
+    )
 
 
 def ice_image(
@@ -91,7 +94,7 @@ def ice_image(
     rows = []
     for at in range(len(TARGETS)):
         shown = np.stack([grid[:, at] for grid in grids.values()])
-        low, high = float(shown.min()), float(shown.max())
+        low, high = float(np.nanmin(shown)), float(np.nanmax(shown))
         ramp = np.linspace(high, low, 256)[:, None]
         legend = colour_bar(
             coloured(np.ones_like(ramp), ramp, low, high)[:, 0],
