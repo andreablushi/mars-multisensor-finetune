@@ -65,18 +65,20 @@ def ice_image(
 
     Args:
         arrays: The observations shown, as the evaluation draws them.
-        target: SWIM's value of each point for each target. (P * P, Z)
+        target: SWIM's value of each point for each target, NaN where it has none.
+            (P * P, Z)
         predictions: Each point's prediction of each target, keyed by protocol.
             (P * P, Z)
 
     Returns:
         image: The grids from left to right beside the bar of their colours, a row
-            per target in TARGETS order, each coloured over the range its grids span.
-            (H, W, 3)
+            per target in TARGETS order, each coloured over the range its grids span,
+            every grid grey where SWIM has no value. (H, W, 3)
         caption: What the panels are.
     """
     grids = {"Ground Truth": target} | {
-        TITLES[protocol]: held for protocol, held in predictions.items()
+        TITLES[protocol]: np.where(np.isnan(target), np.nan, held)
+        for protocol, held in predictions.items()
     }
     half = GRID_POINTS * GRID_SPACING_KM * METRES_PER_KM / 2
     frame = np.array([half, -half, -half, half])
