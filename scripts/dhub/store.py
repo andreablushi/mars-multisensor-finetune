@@ -91,7 +91,7 @@ def published_build(
         clips=config.dataset.clip,
         sharad_atmosphere_cropping=config.dataset.sharad_atmosphere_cropping,
         acquisition={
-            name: tuple(fields) if config.training.acquisition else ()
+            name: tuple(fields) if config.model.acquisition_encoding else ()
             for name, fields in config.dataset.acquisition.items()
         },
     )

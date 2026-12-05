@@ -46,24 +46,13 @@ class DatasetConfig:
 
 @dataclass
 class TrainingConfig:
-    """Which acquisition angles the pretrained run's model reads.
+    """What the pretrained run's model was drawn from.
 
     Attributes:
-        acquisition: Whether the decoders read the acquisition angles.
-        acquisition_in_encoders: Whether the encoders read them too, true for runs
-            that logged none.
-        acquisition_encoding: How the angles become the offset added to a token,
-            "linear" for runs that logged none.
-        acquisition_frequencies: How many multiples of each angle a Fourier encoding
-            reads.
         seed: What the model's initial weights, the probes' included, are drawn
             from, the dataset's seed for runs that logged none.
     """
 
-    acquisition: bool
-    acquisition_in_encoders: bool = True
-    acquisition_encoding: str = "linear"
-    acquisition_frequencies: int = 4
     seed: int = II("dataset.seed")
 
 
@@ -85,8 +74,9 @@ class PretrainedConfig:
 
     Attributes:
         dataset: What the pretrained run read.
-        model: What the pretrained run trained.
-        training: Which acquisition angles the pretrained model reads.
+        model: What the pretrained run trained, and which parts read the cluttergram
+            and the acquisition angles.
+        training: What the pretrained run's model was drawn from.
         digitalhub: Where and how each stage runs on DigitalHub.
         evaluation: Which MOMO checkpoint the momo baseline reads.
     """
