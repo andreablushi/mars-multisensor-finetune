@@ -13,7 +13,7 @@ from ice_consistency.configs import GRID_SPACING_KM
 from ice_consistency.models import IceLabel
 from mars_multisensor_dataset.common.maths.physics import METRES_PER_KM
 from mars_multisensor_mae.architecture.models.tokens import Tokens
-from mars_multisensor_mae.dataset.loader import read_cached_batch
+from mars_multisensor_mae.dataset.loader import read_tile_batch
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
 
@@ -65,7 +65,6 @@ def read_budget_crops_batch(
     budget: Mapping[str, int],
     targets: Mapping[str, np.ndarray],
     scale: float,
-    cache: bool = True,
 ) -> SwimBatch:
     """Return each tile of a batch as one budget crop around a centre drawn anew.
 
@@ -78,15 +77,12 @@ def read_budget_crops_batch(
         targets: SWIM's value of every point for each target, keyed by the tile.
             (P * P, Z)
         scale: The most the budget is multiplied by, drawn once per batch from 1.
-        cache: Whether a tile missing from the cache is kept there once cut.
 
     Returns:
         batch: The crops, their targets and the points within reach of their
             measured patches.
     """
-    tokens, tiles = read_cached_batch(
-        identities, build, layout, budget, scale, None, cache
-    )
+    tokens, tiles = read_tile_batch(identities, build, layout, budget, scale, None)
     spots = torch.cat([one.position[..., :2] for one in tokens.values()], 1).numpy()
     present = torch.cat([one.present for one in tokens.values()], 1).numpy()
     scored = [reached_swim_points(held[kept]) for held, kept in zip(spots, present)]
