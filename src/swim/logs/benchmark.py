@@ -9,6 +9,7 @@ from mars_multisensor_mae.logs.images.panels import DrawnImage
 from mars_multisensor_mae.logs.tracker import RESULTS_STEP
 from wandb.sdk.wandb_run import Run
 
+from shared.configs.paths import OVERALL
 from swim.evaluation.metrics import IceScore
 
 BENCHMARK = "benchmark"
@@ -74,6 +75,14 @@ def log_benchmark(
             for share, protocol, target, metric, value in scores
         }
     )
+    # The overall table's column: the fine-tuned mean R2 on the largest share
+    overall = [
+        value
+        for share, protocol, _, metric, value in scores
+        if share == scores[-1].share and protocol == "fine-tune" and metric == "R2"
+    ]
+    if overall:
+        run.summary[f"{OVERALL}/swim"] = sum(overall) / len(overall)
     run.log(
         {
             f"{BENCHMARK}/scores": wandb.Table(

@@ -10,6 +10,7 @@ from mars_multisensor_mae.logs.tracker import RESULTS_STEP
 from wandb.sdk.wandb_run import Run
 
 from lava_flow.evaluation.metrics import LavaFlowScore
+from shared.configs.paths import OVERALL
 
 LAVAFLOW = "lavaflow"
 
@@ -30,6 +31,11 @@ def log_lavaflow(
         {
             f"{LAVAFLOW}/{pooling}/{gallery}/{metric}": value
             for pooling, gallery, metric, value in scores
+        }
+        | {
+            f"{OVERALL}/{LAVAFLOW}": value
+            for pooling, gallery, metric, value in scores
+            if (pooling, gallery) == ("GAP-surface", "track-out")
         }
     )
     run.log(
