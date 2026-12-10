@@ -99,7 +99,7 @@ def coarser_views(
         fields: The acquisition angles the model reads, as the index names them.
 
     Returns:
-        views: The sample as stored, one observation, an angle it lacks NaN.
+        views: The sample as stored, one observation, an angle it lacks 0.
     """
     observation = gap_filled_sample_observation(
         read_sample_observations(root / DATASET_FOLDER, sample)
@@ -109,7 +109,7 @@ def coarser_views(
         observation.measured[None],
         observation.pixel_m,
         np.array(
-            [[observation.acquisition.get(name, np.nan) for name in fields]], np.float32
+            [[observation.acquisition.get(name, 0.0) for name in fields]], np.float32
         ),
     )
 

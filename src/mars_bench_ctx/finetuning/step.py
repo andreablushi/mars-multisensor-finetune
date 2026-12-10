@@ -38,8 +38,7 @@ def trained_step_loss(
         loss: The batch's loss before the step, detached. ()
 
     Raises:
-        FloatingPointError: When the loss is NaN, as an unknown angle the model has
-            no stand-in for makes it.
+        FloatingPointError: When the loss is NaN.
     """
     with torch.autocast(device.type, dtype=torch.float16):
         loss = model.probe.loss(model(tokens), targets)

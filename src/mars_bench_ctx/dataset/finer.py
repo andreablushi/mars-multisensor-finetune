@@ -89,7 +89,7 @@ def finer_views(
     clip: Sequence[float],
     angles: int,
 ) -> ImageViews:
-    """Return one 6 m image as the dataset stores a CTX observation, angles unknown.
+    """Return one 6 m image as the dataset stores a CTX observation, angles 0.
 
     Args:
         image: The image as published.
@@ -101,7 +101,7 @@ def finer_views(
 
     Returns:
         views: Each observation cut to whole patches, clipped and standardised by
-            its own statistics, its angles NaN.
+            its own statistics, its unknown angles 0.
     """
     pixels = image.image[None] if image.image.ndim == 2 else image.image[..., channels]
     pixels = np.moveaxis(pixels, -1, 0) if image.image.ndim == 3 else pixels
@@ -118,5 +118,5 @@ def finer_views(
         values.astype(np.float32),
         measured,
         pixel_m,
-        np.full((len(pixels), angles), np.nan, np.float32),
+        np.zeros((len(pixels), angles), np.float32),
     )

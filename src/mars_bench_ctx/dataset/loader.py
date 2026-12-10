@@ -70,7 +70,7 @@ class ImageViews(NamedTuple):
             was measured, rows from the north. (O, H, W)
         measured: Whether each pixel holds a measurement. (O, H, W)
         pixel_m: The ground side of one pixel, in metres.
-        acquisition: Each observation's acquisition angles in degrees, NaN where
+        acquisition: Each observation's acquisition angles in degrees, 0 where
             unknown. (O, A)
     """
 
