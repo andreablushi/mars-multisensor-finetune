@@ -49,8 +49,8 @@ def cone_mask(label: ConeSegmentationLabel, side: int, pixel_m: float) -> np.nda
     mask = Image.new("L", (side, side), 0)
     draw = ImageDraw.Draw(mask)
     east, north = np.asarray(label.outline_east_m), np.asarray(label.outline_north_m)
-    ends = [*label.outline_starts[1:], len(east)]
-    outlines = zip(label.outline_starts, ends, label.resolved, strict=True)
+    bounds = [*label.outline_starts, len(east)]
+    outlines = zip(bounds[:-1], bounds[1:], label.resolved, strict=True)
     for start, end, resolved in sorted(outlines, key=lambda one: not one[2]):
         columns = east[start:end] / pixel_m + side / 2 - 0.5
         rows = side / 2 - north[start:end] / pixel_m - 0.5
