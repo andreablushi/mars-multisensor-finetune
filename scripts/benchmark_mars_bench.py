@@ -104,7 +104,9 @@ def run_mars_bench(
             )
         log.info("%s of %s on %s", stage, tracked, device)
         # MOMO places its patches by their ground side, which the resolution sets
-        momo = replace(config.evaluation.momo, patch_m=patch * settings.pixel_m)
+        momo = config.evaluation.momo
+        if momo:
+            momo = replace(momo, patch_m=patch * settings.pixel_m)
         pretrained = benchmarked_pretrained_model(
             replace(config, evaluation=replace(config.evaluation, momo=momo)),
             baseline,
