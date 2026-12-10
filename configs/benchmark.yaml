@@ -1,0 +1,5 @@
+# Every task's sections and switches, run in one job.
+defaults:
+  - swim
+  - lavaflow
+  - _self_

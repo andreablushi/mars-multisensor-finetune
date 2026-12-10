@@ -78,11 +78,7 @@ def run_lavaflow(
     run.finish()
 
 
-@hydra.main(
-    config_path="../configs",
-    config_name="scripts/benchmark_lavaflow",
-    version_base="1.3",
-)
+@hydra.main(config_path="../configs", config_name="lavaflow", version_base="1.3")
 def main(composed: DictConfig) -> None:
     """Run the lava flow retrieval here or submit it, as the composed switches ask.
 

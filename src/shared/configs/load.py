@@ -61,7 +61,8 @@ def load_config(
 
     Args:
         schema: The task's config, the pretrained run's sections and its own.
-        task: The task, naming its composed config `configs/tasks/<task>.yaml`.
+        task: The task, naming its composed config `configs/<task>.yaml`, whose
+            switches are left out.
         run_name: What the pretrained run is called, its training run read, or its
             evaluation run for one never trained, such as "random".
         overrides: Hydra overrides: `swim.probe.depth=2`, and with `++` the
@@ -94,9 +95,14 @@ def load_config(
         else initialize_config_dir(str(CONFIGS_ROOT), version_base="1.3")
     )
     with reading:
-        composed = compose(f"tasks/{task}", overrides=list(overrides))
+        composed = compose(task, overrides=list(overrides))
+    sections = {
+        key: one
+        for key, one in OmegaConf.to_container(composed).items()
+        if isinstance(one, dict)
+    }
     config = OmegaConf.to_object(
-        OmegaConf.merge(OmegaConf.structured(schema), read, composed)
+        OmegaConf.merge(OmegaConf.structured(schema), read, sections)
     )
     recorded = OmegaConf.to_container(OmegaConf.merge(logged, asdict(config)))
     return config, recorded

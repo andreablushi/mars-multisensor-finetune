@@ -1,7 +1,6 @@
-# @package _global_
 # The lava flow retrieval's section over the shared ones.
 defaults:
-  - /config
+  - config
   - _self_
 
 # The SHARAD crops of buried lava flows, retrieved by their vectors.

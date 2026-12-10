@@ -165,9 +165,7 @@ def run_swim(
     run.finish()
 
 
-@hydra.main(
-    config_path="../configs", config_name="scripts/benchmark_swim", version_base="1.3"
-)
+@hydra.main(config_path="../configs", config_name="swim", version_base="1.3")
 def main(composed: DictConfig) -> None:
     """Run the SWIM benchmark here or submit it, as the composed switches ask.
 

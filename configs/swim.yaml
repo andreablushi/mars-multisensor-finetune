@@ -1,8 +1,12 @@
-# @package _global_
-# The SWIM benchmark's section over the shared ones.
+# The SWIM benchmark's section and switches over the shared ones.
 defaults:
-  - /config
+  - config
   - _self_
+
+# Whether only the heads are fine-tuned and logged; both phases when neither is asked.
+finetune: false
+# Whether only the logged heads are evaluated on the test tiles.
+evaluate: false
 
 # SWIM's ice under each tile, probed and fine-tuned.
 swim:

@@ -1,5 +1,5 @@
-# The sections every task reads from its own files, the pretrained run's from W&B,
-# and Hydra writing nothing.
+# The switches and sections every task reads, the pretrained run's from W&B, and
+# Hydra writing nothing.
 defaults:
   - digitalhub@digitalhub
   - override /hydra/job_logging: none
@@ -14,3 +14,15 @@ hydra:
     dir: .
     subdir: .
   output_subdir: null
+
+# The pretrained run benchmarked, <group>/<name>, naming the tracked runs.
+run_name: ???
+# The baseline benchmarked in place of the logged model, random, momo or null.
+baseline: null
+
+# Whether the stage is submitted to DigitalHub instead of running here.
+dh: false
+# Branch or tag a DigitalHub job runs.
+ref: main
+# MAE branch or tag a DigitalHub job installs, the local MAE checkout read here.
+mae_ref: main

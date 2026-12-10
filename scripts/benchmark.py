@@ -54,9 +54,7 @@ def run_benchmark(
     run_lavaflow.__wrapped__(run_name, task_overrides(held, "lavaflow"), baseline)
 
 
-@hydra.main(
-    config_path="../configs", config_name="scripts/benchmark", version_base="1.3"
-)
+@hydra.main(config_path="../configs", config_name="benchmark", version_base="1.3")
 def main(composed: DictConfig) -> None:
     """Run every task here or submit them as one job, as the composed switches ask.
 
