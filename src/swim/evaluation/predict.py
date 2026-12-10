@@ -7,7 +7,7 @@ from collections.abc import Hashable, Mapping, Sequence
 import torch
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 
-from swim.architecture import BenchmarkModel
+from shared.architecture import BenchmarkModel
 from swim.evaluation.metrics import TilePredictions
 
 

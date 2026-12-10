@@ -15,10 +15,10 @@ from mars_multisensor_mae.dataset.store import DatasetBuild
 from torch import Tensor
 from wandb.sdk.wandb_run import Run
 
-from swim.architecture import BenchmarkModel
+from shared.architecture import BenchmarkModel
+from shared.finetuning.optimizer import optimizer_and_schedule
 from swim.configs.schema import SwimConfig
 from swim.dataset.loader import read_budget_crops_batch
-from swim.finetuning.optimizer import optimizer_and_schedule
 from swim.finetuning.step import trained_step_loss
 from swim.finetuning.validate import best_validation_weights, validation_scores
 from swim.logs.benchmark import log_step, log_validation

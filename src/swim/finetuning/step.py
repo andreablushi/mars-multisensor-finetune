@@ -8,7 +8,7 @@ from torch import Tensor
 from torch.nn.utils import clip_grad_norm_
 from torch.optim.lr_scheduler import LambdaLR
 
-from swim.architecture import BenchmarkModel
+from shared.architecture import BenchmarkModel
 from swim.finetuning.loss import mean_squared_error
 
 

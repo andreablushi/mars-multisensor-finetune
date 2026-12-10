@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 
-import numpy as np
 from ice_consistency.models import IceLabel
-from mars_multisensor_mae.configs.load import named_sample, named_seed
-from sklearn.model_selection import StratifiedGroupKFold
+from mars_multisensor_mae.configs.load import named_sample
 
-SQUARE_DEG = 10.0
+from shared.dataset.split import balanced_kfold_split, square_of
 
 
 def balanced_kfold_tile_split(
@@ -30,21 +27,12 @@ def balanced_kfold_tile_split(
         test: The test tiles.
     """
     tiles = sorted(labels)
-    squares = [
-        (
-            math.floor(labels[tile].centre_lat / SQUARE_DEG),
-            math.floor(labels[tile].centre_lon / SQUARE_DEG),
-        )
-        for tile in tiles
-    ]
-    strata = [(labels[tile].ice_1_5m, labels[tile].ice_5m) for tile in tiles]
-    dealt = StratifiedGroupKFold(
-        folds, shuffle=True, random_state=named_seed(seed, "benchmark/split")
-    ).split(tiles, [str(one) for one in strata], [str(one) for one in squares])
-    test, validation, *rest = (held for _, held in dealt)
-    return tuple(
-        [tiles[at] for at in sorted(held)]
-        for held in (np.concatenate(rest), validation, test)
+    return balanced_kfold_split(
+        tiles,
+        [(labels[tile].ice_1_5m, labels[tile].ice_5m) for tile in tiles],
+        [square_of(labels[tile].centre_lat, labels[tile].centre_lon) for tile in tiles],
+        folds,
+        seed,
     )
 
 

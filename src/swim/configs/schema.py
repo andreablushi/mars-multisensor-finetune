@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from shared.configs.schema import PretrainedConfig
+from shared.configs.schema import OptimizerConfig, PretrainedConfig
 
 
 @dataclass
@@ -18,8 +18,8 @@ class ProbeConfig:
     depth: int
 
 
-@dataclass
-class FinetuneConfig:
+@dataclass(kw_only=True)
+class FinetuneConfig(OptimizerConfig):
     """How the attentive probe is trained, frozen over the model and fine-tuned.
 
     Attributes:
@@ -30,12 +30,6 @@ class FinetuneConfig:
         min_steps: The fewest steps a share of the tiles trains for.
         warmup_share: The share of a schedule's steps the rate climbs for before
             the cosine decay.
-        head_learning_rate: The head's peak learning rate.
-        encoder_learning_rate: The encoders' peak learning rate when fine-tuned, of
-            what follows their last block.
-        layer_decay: What each fine-tuned layer's rate is multiplied by against the
-            next one's.
-        weight_decay: The AdamW weight decay.
         max_grad_norm: The norm every step's gradient is clipped to.
     """
 
@@ -44,10 +38,6 @@ class FinetuneConfig:
     passes: int
     min_steps: int
     warmup_share: float
-    head_learning_rate: float
-    encoder_learning_rate: float
-    layer_decay: float
-    weight_decay: float
     max_grad_norm: float
 
 

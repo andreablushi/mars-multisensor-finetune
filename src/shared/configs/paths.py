@@ -26,3 +26,16 @@ def build_root(build: str, root: str) -> Path:
         root: The build's folder.
     """
     return REPO_ROOT / root / build
+
+
+def heads_path(run_name: str, kind: str = "heads") -> Path:
+    """Return where a run's trained benchmark heads are written on this machine.
+
+    Args:
+        run_name: What the run is called.
+        kind: What the heads are logged as, which names their file.
+
+    Returns:
+        path: The heads' file.
+    """
+    return BENCHMARKS_ROOT / run_name / f"{kind}.pt"

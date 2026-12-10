@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 
 import torch
 from mars_multisensor_dataset.building.configs.ctx import LAYOUT
@@ -11,26 +12,44 @@ from mars_multisensor_mae.architecture.load import (
     cross_sensor_mae_with_logged_weights,
 )
 from mars_multisensor_mae.architecture.mae import CrossSensorMAE
+from mars_multisensor_mae.configs.load import named_rng
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from mars_multisensor_mae.evaluation.baselines import MOMOBaseline, RandomBaseline
-from torch import Tensor
+from torch import Tensor, nn
 from wandb.sdk.wandb_run import Run
 
+from shared.architecture import BenchmarkModel
+from shared.architecture.components.attentive_probe import AttentiveProbe
+from shared.architecture.protocols import FinetunedModel, FrozenModel
 from shared.configs.paths import ARTIFACTS_ROOT
 from shared.configs.schema import PretrainedConfig
 from shared.interface.mae import PretrainedMAE
 from shared.interface.momo import PretrainedMOMO
 from shared.interface.pretrained import Pretrained
-from swim.architecture import BenchmarkModel
-from swim.architecture.finetune_model import FinetunedModel
-from swim.architecture.probe_model import AttentiveProbeModel
 from swim.configs.schema import Config
+from swim.dataset.loader import SWIM_POINTS, TARGETS
 
 PROTOCOLS = {
-    "attentive-probe": AttentiveProbeModel,
+    "attentive-probe": FrozenModel,
+    "probe": FrozenModel,
     "fine-tune": FinetunedModel,
 }
+
+
+def protocols_suffix(protocols: Sequence[str]) -> str:
+    """Return what a run of some protocols adds to its name, nothing for a full run.
+
+    Args:
+        protocols: The protocols the run trains.
+
+    Returns:
+        suffix: "" when both a frozen and a fine-tuned protocol run, else
+            "-<protocol>" for each.
+    """
+    if {PROTOCOLS[one] for one in protocols} == {FrozenModel, FinetunedModel}:
+        return ""
+    return "".join(f"-{one}" for one in protocols)
 
 
 def overrides_with_baseline_instruments(
@@ -112,6 +131,40 @@ def benchmarked_pretrained_model(
     )
 
 
+def built_protocol_models(
+    protocols: Sequence[str],
+    pretrained: Pretrained,
+    drawn_probe: Callable[[], nn.Module],
+    seed: int,
+    device: torch.device,
+    heads: Mapping[str, Mapping[str, Tensor]] | None = None,
+) -> dict[str, BenchmarkModel]:
+    """Return each protocol's model over one pretrained model, its head drawn alike.
+
+    Args:
+        protocols: The protocols, as PROTOCOLS names them.
+        pretrained: The MAE or a baseline, its weights left as they are, shared by the
+            frozen protocol.
+        drawn_probe: What draws one head.
+        seed: What fixes each head as drawn.
+        device: Where the models run.
+        heads: The trained weights to load, keyed by protocol, then by parameter,
+            or None to keep them as drawn.
+
+    Returns:
+        models: Each protocol's model on the device, keyed by protocol.
+    """
+    models = {}
+    for protocol in protocols:
+        with named_rng(seed, "benchmark/probe"):
+            probe = drawn_probe()
+        model = PROTOCOLS[protocol](pretrained, probe).to(device)
+        if heads:
+            model.load_state_dict(model.state_dict() | dict(heads[protocol]))
+        models[protocol] = model
+    return models
+
+
 def built_benchmark_model(
     config: Config,
     pretrained: Pretrained,
@@ -133,17 +186,19 @@ def built_benchmark_model(
             copy with its fine-tuned parts trained, those `swim.protocols` asks, on
             the device, keyed by protocol.
     """
-    drawn = (
+    return built_protocol_models(
+        config.swim.protocols,
         pretrained,
-        config.model.encoder_dim,
-        config.model.encoder_heads,
-        config.swim.probe.depth,
+        partial(
+            AttentiveProbe,
+            config.model.encoder_dim,
+            config.model.encoder_heads,
+            config.swim.probe.depth,
+            len(TARGETS),
+            torch.as_tensor(SWIM_POINTS),
+        ),
         config.training.seed,
+        device,
+        heads,
     )
-    models = {}
-    for protocol in config.swim.protocols:
-        model = PROTOCOLS[protocol](*drawn).to(device)
-        if heads:
-            model.load_state_dict(model.state_dict() | dict(heads[protocol]))
-        models[protocol] = model
-    return models
+

@@ -12,7 +12,7 @@ from mars_multisensor_mae.dataset.patches import drawn_arrays
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from wandb.sdk.wandb_run import Run
 
-from swim.architecture import BenchmarkModel
+from shared.architecture import BenchmarkModel
 from swim.configs.schema import SwimConfig
 from swim.evaluation.metrics import ice_consistency_scores
 from swim.evaluation.predict import predicted_tiles_by_model

@@ -69,6 +69,25 @@ class EvaluationConfig:
 
 
 @dataclass(kw_only=True)
+class OptimizerConfig:
+    """The rates a head and the fine-tuned encoders train at.
+
+    Attributes:
+        head_learning_rate: The head's peak learning rate.
+        encoder_learning_rate: The encoders' peak learning rate when fine-tuned, of
+            what follows their last block.
+        layer_decay: What each fine-tuned layer's rate is multiplied by against the
+            next one's.
+        weight_decay: The AdamW weight decay.
+    """
+
+    head_learning_rate: float
+    encoder_learning_rate: float
+    layer_decay: float
+    weight_decay: float
+
+
+@dataclass(kw_only=True)
 class PretrainedConfig:
     """The pretrained run's values a task reads, and where the task runs.
 

@@ -10,7 +10,7 @@ from mars_multisensor_mae.logs.tracker import console_logger
 from torch import Tensor
 from torch.utils.data import DataLoader
 
-from swim.architecture import BenchmarkModel
+from shared.architecture import BenchmarkModel
 from swim.evaluation.metrics import IceScore, ice_consistency_scores
 from swim.evaluation.predict import predicted_tiles_by_model
 

@@ -17,16 +17,15 @@ from mars_multisensor_mae.logs.tracker import (
 )
 from omegaconf import DictConfig
 from utils.models import (
-    PROTOCOLS,
     benchmarked_pretrained_model,
     built_benchmark_model,
     built_pretrained_model,
     overrides_with_baseline_instruments,
+    protocols_suffix,
 )
 
 from shared.configs.load import load_config
-from shared.configs.paths import ARTIFACTS_ROOT
-from swim.configs.paths import heads_path
+from shared.configs.paths import ARTIFACTS_ROOT, heads_path
 from swim.configs.schema import Config
 from swim.dataset.loader import swim_targets_by_tile
 from swim.dataset.split import balanced_kfold_tile_split, training_shares
@@ -76,13 +75,10 @@ def run_swim(
         one for one in config.model.instruments if one not in config.swim.instruments
     ]
     # A run of some protocols alone is tracked apart, never replacing a full one
-    alone = (
-        [] if set(config.swim.protocols) == set(PROTOCOLS) else config.swim.protocols
-    )
     tracked = (
         run_name
         + "".join(f"-no-{one.lower()}" for one in left)
-        + "".join(f"-{one}" for one in alone)
+        + protocols_suffix(config.swim.protocols)
     )
     # Split the labelled tiles of the build by square
     by_tile = build.read_observation_metadata()
