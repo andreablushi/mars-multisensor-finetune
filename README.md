@@ -23,10 +23,11 @@ uv run python scripts/benchmark.py dh=true run_name=<group>/<name>              
 uv run python scripts/benchmark.py dh=true mae_ref=<tag> run_name=<group>/<name>      # a model of an MAE branch
 uv run python scripts/benchmark_swim.py dh=true evaluate=true run_name=<group>/<name> # the logged heads alone
 uv run python scripts/benchmark_swim.py dh=true swim.protocols=[fine-tune] run_name=<group>/<name>  # fine-tuning alone
+uv run python scripts/benchmark_mars_bench.py dh=true resolution=coarser run_name=<group>/<name>    # Mars-Bench at 48 m alone
 ```
 
 - The model is rebuilt from what its W&B training run logged: overrides change `swim.*`,
-  `lavaflow.*` and `digitalhub.*`, and `++` a logged key (`++dataset.budget.CTX=96`).
+  `lavaflow.*`, `mars_bench.*` and `digitalhub.*`, and `++` a logged key (`++dataset.budget.CTX=96`).
 - `finetune=true` fine-tunes alone, `evaluate=true` scores the last logged heads alone.
 - DigitalHub needs `dhcli register <endpoint>` and `dhcli login` once, and the MAE's project secrets.
 
