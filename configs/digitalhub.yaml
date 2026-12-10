@@ -18,6 +18,10 @@ stages:
     function: benchmark-lavaflow
     profile: 1xv100-shared
     resources: {cpu: "4", mem: 16Gi, disk: 30Gi}
+  mars_bench:
+    function: benchmark-mars-bench
+    profile: 1xv100-shared
+    resources: {cpu: "4", mem: 24Gi, disk: 100Gi}
   benchmark:
     function: benchmark-mae
     profile: ${digitalhub.stages.swim.profile}

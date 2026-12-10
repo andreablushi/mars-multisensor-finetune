@@ -1,0 +1,292 @@
+# The Mars-Bench CTX tasks' section and switches over the shared ones: the six
+# published at 6 m under MOMO's or Mars-Bench's heads, the three rebuilt at 48 m
+# under the shared attentive head.
+defaults:
+  - config
+  - _self_
+
+# Resolution benchmarked, finer (6 m) or coarser (48 m), both in turn when null.
+resolution: null
+# Whether only the heads are fine-tuned and logged; both phases when neither is asked.
+finetune: false
+# Whether only the logged heads are evaluated on the test images.
+evaluate: false
+
+# The Mars-Bench CTX tasks, probed and fine-tuned.
+mars_bench:
+  # Benchmark part the tasks are read from, published as <version>-<build>, a folder
+  # per resolution.
+  build: mars-bench
+
+  # Protocols trained and evaluated, of probe (the frozen model) and fine-tune.
+  protocols: [probe, fine-tune]
+
+  # Percentiles a 6 m image is clipped at before its own z-score, as the dataset's
+  # preprocessing.CTX clips a scan.
+  clip_percentiles: [1.0, 99.0]
+
+  # Weights of MOMO's segmentation loss terms, of the paper's grid (Purohit et al.
+  # 2026).
+  segmentation_loss:
+    # Dice term.
+    dice: 0.5
+    # Class-weighted cross-entropy term.
+    cross_entropy: 0.2
+    # Boundary term.
+    boundary: 0.3
+    # Extra weight of a pixel on a class boundary in the boundary term.
+    boundary_weight: 4.0
+
+  # MOMO's UNetFormer decoder, the 6 m segmentation head.
+  unetformer:
+    # Channels of its finest stage, four times as many at its coarsest.
+    decoder_channels: 64
+    # Side in tokens of its local attention windows.
+    window: 8
+    # Dropout before its last convolution.
+    dropout: 0.1
+
+  # The attentive head every 48 m task reads the tokens through, as SWIM's probe.
+  attentive:
+    # Cross-attention blocks its points read the tokens through.
+    depth: 1
+    # Detection queries along each side of a sample, DETR's 100 at 10.
+    queries_side: 10
+
+  # DETR's matched loss of the 48 m detection head (Carion et al. 2020).
+  matching:
+    # Weight of the no-object class in the classification term.
+    no_object: 0.1
+    # Weight of the classification term, in the matching cost and the loss.
+    label: 1.0
+    # Weight of the L1 box term.
+    l1: 5.0
+    # Weight of the generalised IoU term.
+    giou: 2.0
+
+  # The tasks published at 6 m, read with their published splits.
+  finer:
+    # Ground side of one pixel, in metres.
+    pixel_m: 6.0
+    # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+    augment: true
+    # How each task's heads train, by name.
+    trainings:
+      # MOMO's fine-tuning: one rate for the head and the encoders, decayed layer by
+      # layer.
+      momo:
+        # Images per batch.
+        batch_size: 32
+        # Most passes over the training images.
+        epochs: 100
+        # Passes without a lower validation loss before a protocol stops.
+        patience: 5
+        # Passes the rate warms up for.
+        warmup_epochs: 0
+        # Whether the rate decays on a cosine after the warmup, else stays at its peak.
+        decay: true
+        # Peak rate of the head.
+        head_learning_rate: 1.0e-4
+        # Peak rate of the encoders' last level when fine-tuned.
+        encoder_learning_rate: 1.0e-4
+        # Rate of each encoder level over the next one's.
+        layer_decay: 0.75
+        # AdamW weight decay of every matrix.
+        weight_decay: 0.05
+        # Norm every step's gradient is clipped to.
+        max_grad_norm: 1.0
+      # Mars-Bench's detection training: AdamW at a constant rate, no weight decay,
+      # no clipping.
+      mars-bench:
+        # Images per batch.
+        batch_size: 32
+        # Most passes over the training images.
+        epochs: 100
+        # Passes without a lower validation loss before a protocol stops.
+        patience: 5
+        # Passes the rate warms up for.
+        warmup_epochs: 0
+        # Whether the rate decays on a cosine after the warmup, else stays at its peak.
+        decay: false
+        # Rate of the head.
+        head_learning_rate: 1.0e-3
+        # Rate of the encoders when fine-tuned.
+        encoder_learning_rate: 1.0e-3
+        # Rate of each encoder level over the next one's, none decayed.
+        layer_decay: 1.0
+        # AdamW weight decay of every matrix.
+        weight_decay: 0.0
+        # Norm every step's gradient is clipped to, none.
+        max_grad_norm: .inf
+    # Each task, by Mars-Bench's name.
+    tasks:
+      domars16k:
+        # Folder its images are read from.
+        source: domars16k
+        # Kind of task, classification, segmentation or detection.
+        kind: classification
+        # Classes, or object categories of a detection task.
+        classes: 15
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: true
+        # Image channels read as observations of one sample, in order.
+        channels: [0]
+        # Training it follows, of trainings.
+        training: momo
+        # Test images drawn beside each protocol's prediction.
+        qualitative: 3
+      change_cls_ctx:
+        # Folder its images are read from.
+        source: change_cls_ctx
+        # Kind of task, classification, segmentation or detection.
+        kind: classification
+        # Classes, or object categories of a detection task.
+        classes: 2
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: false
+        # Image channels read as observations of one sample: before (blue), after
+        # (green).
+        channels: [2, 1]
+        # Training it follows, of trainings.
+        training: momo
+        # Test images drawn beside each protocol's prediction.
+        qualitative: 3
+      conequest_seg:
+        # Folder its images are read from.
+        source: conequest_seg
+        # Kind of task, classification, segmentation or detection.
+        kind: segmentation
+        # Classes, or object categories of a detection task.
+        classes: 2
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: true
+        # Image channels read as observations of one sample, in order.
+        channels: [0]
+        # Training it follows, of trainings.
+        training: momo
+        # Test images drawn beside each protocol's prediction.
+        qualitative: 3
+      mmls:
+        # Folder its images are read from.
+        source: mmls
+        # Kind of task, classification, segmentation or detection.
+        kind: segmentation
+        # Classes, or object categories of a detection task.
+        classes: 2
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: true
+        # Image channels read as observations of one sample, in order.
+        channels: [0]
+        # Training it follows, of trainings.
+        training: momo
+        # Test images drawn beside each protocol's prediction.
+        qualitative: 3
+      conequest_det:
+        # Folder its images are read from.
+        source: conequest_det
+        # Kind of task, classification, segmentation or detection.
+        kind: detection
+        # Classes, or object categories of a detection task.
+        classes: 1
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: false
+        # Image channels read as observations of one sample, in order.
+        channels: [0]
+        # Training it follows, of trainings.
+        training: mars-bench
+        # Test images drawn beside each protocol's prediction.
+        qualitative: 3
+      dust_devil_det:
+        # Folder its images are read from.
+        source: dust_devil_det
+        # Kind of task, classification, segmentation or detection.
+        kind: detection
+        # Classes, or object categories of a detection task.
+        classes: 1
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: false
+        # Image channels read as observations of one sample, in order.
+        channels: [0]
+        # Training it follows, of trainings.
+        training: mars-bench
+        # Test images drawn beside each protocol's prediction.
+        qualitative: 3
+
+  # The tasks rebuilt from CTX at 48 m, split by place as SWIM's tiles.
+  coarser:
+    # Ground side of one pixel, in metres.
+    pixel_m: 48.0
+    # Whether training images are flipped and turned, never, as the angles hold the sun.
+    augment: false
+    # How each task's heads train, by name.
+    trainings:
+      # SWIM's rates, under MOMO's passes and early stop.
+      swim:
+        # Samples per batch.
+        batch_size: 32
+        # Most passes over the training samples.
+        epochs: 100
+        # Passes without a lower validation loss before a protocol stops.
+        patience: 5
+        # Passes the rate warms up for, SWIM's tenth of the schedule.
+        warmup_epochs: 10
+        # Whether the rate decays on a cosine after the warmup, else stays at its peak.
+        decay: true
+        # Peak rate of the head.
+        head_learning_rate: 1.0e-3
+        # Peak rate of the encoders' last level when fine-tuned.
+        encoder_learning_rate: 1.0e-4
+        # Rate of each encoder level over the next one's.
+        layer_decay: 0.65
+        # AdamW weight decay of every matrix.
+        weight_decay: 0.05
+        # Norm every step's gradient is clipped to.
+        max_grad_norm: 1.0
+    # Each task, by Mars-Bench's name.
+    tasks:
+      domars16k:
+        # Folder its samples are read from.
+        source: domars16k
+        # Kind of task, classification, segmentation or detection.
+        kind: classification
+        # Classes, or object categories of a detection task.
+        classes: 15
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: true
+        # Equal folds the samples are dealt into by 10-degree square, the first
+        # testing, the second validating, the rest training.
+        folds: 10
+        # Training it follows, of trainings.
+        training: swim
+        # Test samples drawn beside each protocol's prediction.
+        qualitative: 3
+      conequest_seg:
+        # Folder its samples are read from.
+        source: conequest
+        # Kind of task, classification, segmentation or detection.
+        kind: segmentation
+        # Classes, or object categories of a detection task.
+        classes: 2
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: true
+        # Equal folds the samples are dealt into by subtile, one subtile each.
+        folds: 6
+        # Training it follows, of trainings.
+        training: swim
+        # Test samples drawn beside each protocol's prediction.
+        qualitative: 3
+      conequest_det:
+        # Folder its samples are read from.
+        source: conequest
+        # Kind of task, classification, segmentation or detection.
+        kind: detection
+        # Classes, or object categories of a detection task.
+        classes: 1
+        # Whether the loss weighs each class by its inverse frequency, as MOMO does.
+        balanced: false
+        # Equal folds the samples are dealt into by subtile, one subtile each.
+        folds: 6
+        # Training it follows, of trainings.
+        training: swim
+        # Test samples drawn beside each protocol's prediction.
+        qualitative: 3

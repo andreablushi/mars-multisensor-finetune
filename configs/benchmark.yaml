@@ -2,4 +2,5 @@
 defaults:
   - swim
   - lavaflow
+  - mars_bench
   - _self_

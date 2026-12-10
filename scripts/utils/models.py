@@ -19,6 +19,20 @@ from mars_multisensor_mae.evaluation.baselines import MOMOBaseline, RandomBaseli
 from torch import Tensor, nn
 from wandb.sdk.wandb_run import Run
 
+from mars_bench_ctx.architecture.classification import (
+    AttentiveClassificationHead,
+    PooledLinearHead,
+)
+from mars_bench_ctx.architecture.detection import (
+    AttentiveDetectionHead,
+    FasterRCNNHead,
+)
+from mars_bench_ctx.architecture.segmentation import (
+    AttentiveSegmentationHead,
+    UNetFormerHead,
+)
+from mars_bench_ctx.configs.schema import Config as MarsBenchCtxConfig
+from mars_bench_ctx.configs.schema import Resolution, TaskConfig, TaskKind
 from shared.architecture import BenchmarkModel
 from shared.architecture.components.attentive_probe import AttentiveProbe
 from shared.architecture.protocols import FinetunedModel, FrozenModel
@@ -202,3 +216,88 @@ def built_benchmark_model(
         heads,
     )
 
+
+def built_mars_bench_models(
+    config: MarsBenchCtxConfig,
+    resolution: Resolution,
+    task_config: TaskConfig,
+    pretrained: Pretrained,
+    patch: int,
+    side: int,
+    weights: Tensor | None,
+    device: torch.device,
+    heads: Mapping[str, Mapping[str, Tensor]] | None = None,
+) -> dict[str, BenchmarkModel]:
+    """Return each asked protocol's model over a pretrained model on a Mars-Bench task.
+
+    At 6 m the heads are MOMO's, Faster R-CNN's for detection as Mars-Bench trains;
+    at 48 m every kind of task reads the tokens through the attentive head.
+
+    Args:
+        config: What the run reads, the model it benchmarks and the heads' settings.
+        resolution: The resolution the task is read at.
+        task_config: The task.
+        pretrained: The MAE or a baseline, shared by the frozen protocol.
+        patch: The side of one patch in pixels.
+        side: The side of a 48 m sample in pixels.
+        weights: Each class's weight in the loss, or None for even. (C,)
+        device: Where the models run.
+        heads: The trained weights to load, keyed by protocol, then by name, or None
+            to keep them as drawn.
+
+    Returns:
+        models: Of the head over the frozen pretrained model and over a copy with its
+            fine-tuned parts trained, those `mars_bench.protocols` asks, keyed by
+            protocol.
+    """
+    held = config.mars_bench
+    pixel_m = getattr(held, resolution).pixel_m
+    dim, attention = config.model.encoder_dim, config.model.encoder_heads
+    classes, depth = task_config.classes, held.attentive.depth
+    drawn = {
+        (Resolution.finer, TaskKind.classification): partial(
+            PooledLinearHead, dim, classes, weights
+        ),
+        (Resolution.finer, TaskKind.segmentation): partial(
+            UNetFormerHead,
+            dim,
+            classes,
+            weights,
+            held.segmentation_loss,
+            held.unetformer,
+            patch,
+            patch * pixel_m,
+        ),
+        (Resolution.finer, TaskKind.detection): partial(
+            FasterRCNNHead, dim, classes, patch, patch * pixel_m
+        ),
+        (Resolution.coarser, TaskKind.classification): partial(
+            AttentiveClassificationHead, dim, attention, depth, classes, weights
+        ),
+        (Resolution.coarser, TaskKind.segmentation): partial(
+            AttentiveSegmentationHead,
+            dim,
+            attention,
+            depth,
+            classes,
+            weights,
+            held.segmentation_loss,
+            side // patch,
+            patch,
+            patch * pixel_m,
+        ),
+        (Resolution.coarser, TaskKind.detection): partial(
+            AttentiveDetectionHead,
+            dim,
+            attention,
+            depth,
+            classes,
+            held.matching,
+            held.attentive.queries_side,
+            side,
+            pixel_m,
+        ),
+    }[(resolution, task_config.kind)]
+    return built_protocol_models(
+        held.protocols, pretrained, drawn, config.training.seed, device, heads
+    )

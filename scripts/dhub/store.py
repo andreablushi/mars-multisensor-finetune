@@ -1,4 +1,4 @@
-"""What a run reads from DigitalHub: the published builds and SWIM's ice labels."""
+"""What a run reads from DigitalHub: the builds, SWIM's ice labels and Mars-Bench."""
 
 from __future__ import annotations
 
@@ -38,6 +38,55 @@ def published_dataset_build(config: PretrainedConfig, build: str) -> DatasetBuil
     return published_build(config, f"{config.dataset.version}-dataset-{build}")
 
 
+def published_location(
+    config: PretrainedConfig, name: str, subfolder: str = ""
+) -> tuple[str, str]:
+    """Return where one folder of a published artifact sits in the platform's store.
+
+    Args:
+        config: The run's config.
+        name: The artifact.
+        subfolder: The folder of the artifact, or "" for its top.
+
+    Returns:
+        bucket: The bucket the artifact sits in.
+        prefix: The folder's key, ending in a slash.
+    """
+    project = dh.get_or_create_project(config.digitalhub.project)
+    published = urlparse(project.get_artifact(name).spec.path)
+    held_in = f"{subfolder}/" if subfolder else ""
+    return published.netloc, published.path.strip("/") + "/" + held_in
+
+
+def downloaded_folder(config: PretrainedConfig, name: str, subfolder: str) -> Path:
+    """Return one folder of a published artifact on disk, downloaded once whole.
+
+    Args:
+        config: The run's config.
+        name: The artifact.
+        subfolder: The folder of the artifact.
+
+    Returns:
+        root: The folder, under the dataset root beside the builds.
+    """
+    root = build_root(name, config.dataset.root) / subfolder
+    if root.exists():
+        return root
+    bucket, prefix = published_location(config, name, subfolder)
+    client = dh.get_s3_client()
+    # A broken download is never left where a later run would take it as whole
+    partial = root.with_name(f"{root.name}.partial")
+    for page in client.get_paginator("list_objects_v2").paginate(
+        Bucket=bucket, Prefix=prefix
+    ):
+        for held in page.get("Contents", []):
+            path = partial / held["Key"].removeprefix(prefix)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            client.download_file(bucket, held["Key"], str(path))
+    partial.rename(root)
+    return root
+
+
 def published_build(
     config: PretrainedConfig, name: str, subfolder: str = ""
 ) -> DatasetBuild:
@@ -51,11 +100,7 @@ def published_build(
     Returns:
         build: The build, off disk where already fetched and from the store otherwise.
     """
-    project = dh.get_or_create_project(config.digitalhub.project)
-    published = urlparse(project.get_artifact(name).spec.path)
-    bucket = published.netloc
-    held_in = f"{subfolder}/" if subfolder else ""
-    prefix = published.path.strip("/") + "/" + held_in
+    bucket, prefix = published_location(config, name, subfolder)
     client = dh.get_s3_client()
 
     def fetch(path: str) -> bytes:
@@ -113,10 +158,9 @@ def published_ice_labels(config: PretrainedConfig) -> dict[str, IceLabel]:
     Returns:
         labels: Each tile's ice at both depths, keyed by the tile.
     """
-    project = dh.get_or_create_project(config.digitalhub.project)
-    name = f"{config.dataset.version}-ice-consistency"
-    published = urlparse(project.get_artifact(name).spec.path)
-    key = f"{published.path.strip('/')}/{ICE_LABELS_NAME}"
-    held = dh.get_s3_client().get_object(Bucket=published.netloc, Key=key)
+    bucket, prefix = published_location(
+        config, f"{config.dataset.version}-ice-consistency"
+    )
+    held = dh.get_s3_client().get_object(Bucket=bucket, Key=prefix + ICE_LABELS_NAME)
     rows = parquet.read_rows(IceLabel, ICE_LABELS, io.BytesIO(held["Body"].read()))
     return {one.tile: one for one in rows}

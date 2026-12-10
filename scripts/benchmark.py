@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hydra
 from benchmark_lavaflow import run_lavaflow
+from benchmark_mars_bench import run_mars_bench
 from benchmark_swim import run_swim
 from dhub.submit import run_stage
 from digitalhub_runtime_python import handler
@@ -11,7 +12,7 @@ from omegaconf import DictConfig
 
 STAGE = "benchmark"
 
-TASKS = ("swim", "lavaflow")
+TASKS = ("swim", "lavaflow", "mars_bench")
 
 
 def task_overrides(overrides: list[str], task: str) -> list[str]:
@@ -35,23 +36,33 @@ def run_benchmark(
     finetune: bool = False,
     evaluate: bool = False,
     baseline: str | None = None,
+    resolution: str | None = None,
 ) -> None:
-    """Benchmark one logged model on SWIM's ice, then retrieve its lava flow crops.
+    """Benchmark one logged model on SWIM's ice, its lava flow crops, then Mars-Bench.
 
     Args:
         run_name: What the run is called, which names the model read and the
             tracked runs.
         overrides: What to change in the configs, as dotted keys, over the trained
             run's logged values and this repository's yamls.
-        finetune: Whether to fine-tune and log the SWIM heads alone.
-        evaluate: Whether to evaluate the logged SWIM heads alone.
+        finetune: Whether to fine-tune and log the SWIM and Mars-Bench heads alone.
+        evaluate: Whether to evaluate the logged SWIM and Mars-Bench heads alone.
         baseline: Which baseline is benchmarked in place of the logged model.
+        resolution: The Mars-Bench resolution benchmarked, both when None.
     """
     held = overrides or []
     run_swim.__wrapped__(
         run_name, task_overrides(held, "swim"), finetune, evaluate, baseline
     )
     run_lavaflow.__wrapped__(run_name, task_overrides(held, "lavaflow"), baseline)
+    run_mars_bench.__wrapped__(
+        run_name,
+        task_overrides(held, "mars_bench"),
+        finetune,
+        evaluate,
+        baseline,
+        resolution,
+    )
 
 
 @hydra.main(config_path="../configs", config_name="benchmark", version_base="1.3")
