@@ -8,7 +8,6 @@ from functools import partial
 
 import numpy as np
 import torch
-from mars_bench.models import IGNORED
 from mars_multisensor_dataset.building.configs import ctx, sharad
 from mars_multisensor_mae.configs.load import named_generator
 from mars_multisensor_mae.dataset.loader import padded_tokens
@@ -183,7 +182,7 @@ def class_weights(
     if not balanced:
         return None
     labels = np.concatenate([np.ravel(one.target) for one in records])
-    counts = np.bincount(labels[labels != IGNORED], minlength=classes)[:classes]
+    counts = np.bincount(labels, minlength=classes)[:classes]
     weights = counts.sum() / (classes * np.maximum(counts, 1))
     return torch.as_tensor(np.where(counts, weights, 1.0), dtype=torch.float32)
 

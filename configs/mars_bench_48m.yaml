@@ -61,8 +61,8 @@ mars_bench_48m:
   conequest_seg:
     # The classes, background first.
     classes: 2
-    # The equal folds the samples are dealt into by subtile: the first tests, the second validates, the rest train.
-    folds: 6
+    # The equal folds the samples are dealt into by 1-degree square: the first tests, the second validates, the rest train.
+    folds: 5
     # The attentive head, as SWIM's.
     probe:
       # The cross-attention blocks its points read the tokens through.

@@ -69,6 +69,7 @@ def evaluate(
     drawn = drawn_records(data.test, qualitative, seed)
     image = task_image(
         task,
+        data.class_names,
         [data.test[at] for at in drawn],
         [data.read_views(data.test[at].source) for at in drawn],
         {

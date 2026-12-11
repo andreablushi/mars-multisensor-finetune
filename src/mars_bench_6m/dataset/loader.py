@@ -7,6 +7,7 @@ from functools import partial
 from pathlib import Path
 
 import numpy as np
+from mars_bench.artifacts import read_class_names
 from mars_bench.finer.artifacts import read_finer_split
 from mars_bench.models import ClassifiedImage, DetectedImage, SegmentedImage
 from mars_multisensor_dataset.building.preprocessing.ctx.models.observation import (
@@ -16,7 +17,11 @@ from mars_multisensor_dataset.building.preprocessing.ctx.normalize import (
     normalized_pixels,
 )
 
-from mars_bench_6m.configs.schema import MarsBenchConfig, TaskConfig
+from mars_bench_6m.configs.schema import (
+    ClassificationTaskConfig,
+    MarsBenchConfig,
+    TaskConfig,
+)
 from shared.dataset.images import whole_patch_side
 from shared.dataset.models import DetectionTarget, ImageViews, TaskData, TaskRecord
 
@@ -150,4 +155,7 @@ def read_task_data(
             clip=mars_bench_config.clip_percentiles,
             angles=len(fields),
         ),
+        read_class_names(root / task)
+        if isinstance(task_config, ClassificationTaskConfig)
+        else [],
     )

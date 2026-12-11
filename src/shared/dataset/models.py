@@ -36,8 +36,7 @@ class TaskRecord(NamedTuple):
 
     Attributes:
         source: What its pixels are read from, a 6 m image or a 48 m sample.
-        target: Its class, the class of each pixel with IGNORED where none is
-            scored (H, W), or its objects.
+        target: Its class, the class of each pixel (H, W), or its objects.
         labelled_m: The side of the ground at the image's centre its class names,
             in metres, None for the whole image.
     """
@@ -73,12 +72,14 @@ class TaskData(NamedTuple):
         validation: The validation records.
         test: The test records.
         read_views: What reads one record's image.
+        class_names: Each class's name, none for a task of objects.
     """
 
     training: list[TaskRecord]
     validation: list[TaskRecord]
     test: list[TaskRecord]
     read_views: Callable[[Source], ImageViews]
+    class_names: list[str]
 
 
 class TaskBatch(NamedTuple):

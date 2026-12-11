@@ -7,7 +7,6 @@ from collections.abc import Sequence
 import numpy as np
 import segmentation_models_pytorch as smp
 import torch
-from mars_bench.models import IGNORED
 from torch import Tensor, nn
 from torch.nn import functional
 
@@ -19,11 +18,11 @@ def boundary_loss(logits: Tensor, target: Tensor, boundary_weight: float) -> Ten
 
     Args:
         logits: Every pixel's class scores. (B, C, H, W)
-        target: Every pixel's class, IGNORED where none is scored. (B, H, W)
+        target: Every pixel's class. (B, H, W)
         boundary_weight: How much more an edge pixel weighs.
 
     Returns:
-        loss: The mean over pixels, an ignored one counted as zero. ()
+        loss: The mean over pixels. ()
     """
     kernel = logits.new_ones(1, 1, 3, 3)
     edge = torch.zeros_like(logits[:, 0])
@@ -31,9 +30,7 @@ def boundary_loss(logits: Tensor, target: Tensor, boundary_weight: float) -> Ten
         held = (target == one).to(logits.dtype).unsqueeze(1)
         inside = (functional.conv2d(held, kernel, padding=1) == 9).to(logits.dtype)
         edge = edge + (held - inside).squeeze(1)
-    error = functional.cross_entropy(
-        logits, target, reduction="none", ignore_index=IGNORED
-    )
+    error = functional.cross_entropy(logits, target, reduction="none")
     return (error * (1 + boundary_weight * edge)).mean()
 
 
@@ -47,7 +44,7 @@ def segmentation_loss(
 
     Args:
         logits: Every pixel's class scores. (B, C, H, W)
-        target: Every pixel's class, IGNORED where none is scored. (B, H, W)
+        target: Every pixel's class. (B, H, W)
         weights: Each class's weight in the cross-entropy, or None for even. (C,)
         segmentation_config: The weight of each term.
 
@@ -55,10 +52,8 @@ def segmentation_loss(
         loss: The weighted sum of the terms. ()
     """
     logits = logits.float()
-    dice = smp.losses.DiceLoss("multiclass", from_logits=True, ignore_index=IGNORED)
-    entropy = functional.cross_entropy(
-        logits, target, weight=weights, ignore_index=IGNORED
-    )
+    dice = smp.losses.DiceLoss("multiclass", from_logits=True)
+    entropy = functional.cross_entropy(logits, target, weight=weights)
     return (
         segmentation_config.dice * dice(logits, target)
         + segmentation_config.cross_entropy * entropy
@@ -74,23 +69,18 @@ def foreground_iou(
 
     Args:
         predictions: Each image's class of every pixel. (H, W)
-        targets: Each image's class of every pixel, IGNORED where none is scored. (H, W)
+        targets: Each image's class of every pixel. (H, W)
 
     Returns:
-        iou: The mean over images of smp's binary IoU, 1 for an image empty in both,
-            an ignored pixel counted as background in both.
+        iou: The mean over images of smp's binary IoU, 1 for an image empty in both.
     """
     return float(
         np.nanmean(
             [
                 smp.metrics.iou_score(
                     *smp.metrics.get_stats(
-                        torch.as_tensor(
-                            np.where(target == IGNORED, 0, predicted), dtype=torch.int64
-                        )[None, None],
-                        torch.as_tensor(
-                            np.where(target == IGNORED, 0, target), dtype=torch.int64
-                        )[None, None],
+                        torch.as_tensor(predicted, dtype=torch.int64)[None, None],
+                        torch.as_tensor(target, dtype=torch.int64)[None, None],
                         mode="binary",
                     ),
                     reduction="micro-imagewise",
@@ -131,7 +121,7 @@ class Segmenter(nn.Module):
 
         Args:
             output: Every pixel's class scores. (B, C, H, W)
-            targets: Every pixel's class, IGNORED where none is scored. (B, H, W)
+            targets: Every pixel's class. (B, H, W)
 
         Returns:
             loss: The weighted sum of its terms. ()

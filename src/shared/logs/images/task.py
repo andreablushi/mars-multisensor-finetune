@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 import numpy as np
-from mars_bench.configs import CLASS_NAMES
-from mars_bench.models import IGNORED
 from mars_multisensor_mae.configs.load import named_sample
 from mars_multisensor_mae.logs.images.panels import (
     EMPTY_RGB,
@@ -23,8 +21,6 @@ TRUTH = "Ground truth"
 TITLES = {"probe": "Probe", "fine-tune": "Fine-tuning"}
 
 OBJECT_RGB = (244, 114, 48)
-
-IGNORED_RGB = (37, 125, 224)
 
 RIGHT_RGB = (10, 172, 35)
 
@@ -54,7 +50,7 @@ def drawn_records(records: Sequence[TaskRecord], count: int, seed: int) -> list[
         if isinstance(target, DetectionTarget):
             tells = len(target.boxes) > 0
         elif isinstance(target, np.ndarray):
-            tells = bool(((target > 0) & (target != IGNORED)).any())
+            tells = bool(target.any())
         else:
             tells = target not in classes
             classes.add(target)
@@ -84,17 +80,16 @@ def masked_panel(grey: Image.Image, mask: np.ndarray) -> np.ndarray:
 
     Args:
         grey: The image, ROW_HEIGHT high.
-        mask: Every pixel's class, IGNORED where none is scored. (H, W)
+        mask: Every pixel's class. (H, W)
 
     Returns:
-        panel: The objects and the ignored pixels coloured over the image. (H, W, 3)
+        panel: The objects coloured over the image. (H, W, 3)
     """
     held = np.asarray(
         Image.fromarray(mask.astype(np.uint8)).resize(grey.size, Image.NEAREST)
     )
     panel = np.asarray(grey).astype(np.float32)
-    for value, colour in ((1, OBJECT_RGB), (IGNORED, IGNORED_RGB)):
-        panel[held == value] = 0.4 * panel[held == value] + 0.6 * np.array(colour)
+    panel[held == 1] = 0.4 * panel[held == 1] + 0.6 * np.array(OBJECT_RGB)
     return panel.astype(np.uint8)
 
 
@@ -219,6 +214,7 @@ def object_row(
 
 def task_image(
     task: str,
+    class_names: Sequence[str],
     records: Sequence[TaskRecord],
     views: Sequence[ImageViews],
     predictions: Mapping[str, Sequence[object]],
@@ -227,6 +223,7 @@ def task_image(
 
     Args:
         task: The task, as Mars-Bench names it.
+        class_names: Each class's name, none for a task of objects.
         records: The drawn images' records.
         views: Each drawn image as stored.
         predictions: Each image's prediction, keyed by protocol.
@@ -243,14 +240,12 @@ def task_image(
     drawn = list(zip(records, views, by_image, strict=True))
     if isinstance(records[0].target, int):
         panels = [
-            classified_panel(record, held, CLASS_NAMES[task], found)
+            classified_panel(record, held, class_names, found)
             for record, held, found in drawn
         ]
         legend = "orange: the ground labelled" if records[0].labelled_m else ""
         image = spaced_row(panels)
     else:
         legend = "orange: objects"
-        if not isinstance(records[0].target, DetectionTarget):
-            legend += ", blue: not scored"
         image = np.concatenate([object_row(*one) for one in drawn])
     return DrawnImage(image, f"{task}; {legend}" if legend else task)
