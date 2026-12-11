@@ -125,4 +125,4 @@ def evaluate_lavaflow(
                 ranked[query, retrieved].tolist(),
             )
         )
-    log_results(run, LAVAFLOW, SCORE_KEY, scores, images)
+    log_results(run, LAVAFLOW, SCORE_KEY, scores, dict(enumerate(images, 1)))

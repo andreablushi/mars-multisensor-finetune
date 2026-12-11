@@ -59,7 +59,7 @@ def log_results(
     prefix: str,
     key: str,
     scores: Sequence[Score],
-    images: Sequence[DrawnImage],
+    images: Mapping[str | int, DrawnImage],
 ) -> None:
     """Log a benchmark's test scores and drawn images at one step for every run.
 
@@ -68,7 +68,7 @@ def log_results(
         prefix: What the benchmark is logged under.
         key: The key of each score, each label and the metric in braces.
         scores: The test scores, all under the same labels.
-        images: Each drawn image and its caption, logged as qualitative 1 on.
+        images: Each drawn image and its caption, by the name it is logged under.
     """
     run.summary.update(keyed_scores(scores, key))
     run.log(
@@ -78,8 +78,8 @@ def log_results(
                 data=[[*one.labels.values(), one.metric, one.value] for one in scores],
             ),
             **{
-                f"{prefix}/qualitative-{at}": wandb.Image(image, caption=caption)
-                for at, (image, caption) in enumerate(images, 1)
+                f"{prefix}/qualitative-{name}": wandb.Image(image, caption=caption)
+                for name, (image, caption) in images.items()
             },
         },
         step=max(RESULTS_STEP, run.step),

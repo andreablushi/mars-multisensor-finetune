@@ -101,7 +101,7 @@ def run_mars_bench_tasks(
     root = downloaded_folder(
         config, f"{config.dataset.version}-{settings.build}", folder
     )
-    scores, images = [], []
+    scores, images = [], {}
     for task in asked:
         task_config = getattr(settings, task)
         data = read_task_data(
@@ -158,7 +158,7 @@ def run_mars_bench_tasks(
             )
             run.summary.update(keyed_scores(task_scores, f"{stage}/{SCORE_KEY}"))
             scores += task_scores
-            images.append(image)
+            images[task] = image
     if images:
         log_results(run, stage, f"{stage}/{SCORE_KEY}", scores, images)
     run.finish()

@@ -91,4 +91,4 @@ def evaluate(
         for (share, protocol), held in predictions.items()
         for score in ice_consistency_scores(held, targets, share, protocol)
     ]
-    log_results(run, BENCHMARK, TEST_KEY, scores, images)
+    log_results(run, BENCHMARK, TEST_KEY, scores, dict(enumerate(images, 1)))
