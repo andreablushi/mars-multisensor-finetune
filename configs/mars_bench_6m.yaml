@@ -217,14 +217,14 @@ mars_bench_6m:
       cosine_decay: false
       # The peak rate of the head.
       head_learning_rate: 1.0e-3
-      # The peak rate of the encoders' last level when fine-tuned.
-      encoder_learning_rate: 1.0e-3
+      # The peak rate of the encoders' last level when fine-tuned, below Mars-Bench's 1e-3, at which the MAE's boxes fell to an mAP of 0.001.
+      encoder_learning_rate: 1.0e-4
       # The rate of each encoder level over the next one's, none decayed.
       layer_decay: 1.0
       # The AdamW weight decay of every matrix.
       weight_decay: 0.05
-      # The norm every step's gradient is clipped to, none.
-      max_grad_norm: .inf
+      # The norm every step's gradient is clipped to.
+      max_grad_norm: 1.0
     # How its heads are measured.
     evaluate:
       # The test images drawn beside each protocol's prediction.
@@ -240,8 +240,8 @@ mars_bench_6m:
     finetune:
       # Whether training images are flipped and turned, as MOMO's fine-tuning does.
       augment: true
-      # Images per batch.
-      batch_size: 32
+      # Images per batch, half Mars-Bench's, as 32 of its 781-pixel images overflow the V100.
+      batch_size: 16
       # The most passes over the training images.
       epochs: 100
       # The passes without a lower validation loss before a protocol stops.
@@ -250,14 +250,14 @@ mars_bench_6m:
       cosine_decay: false
       # The peak rate of the head.
       head_learning_rate: 1.0e-3
-      # The peak rate of the encoders' last level when fine-tuned.
-      encoder_learning_rate: 1.0e-3
+      # The peak rate of the encoders' last level when fine-tuned, below Mars-Bench's 1e-3, at which the MAE's boxes fell to an mAP of 0.001.
+      encoder_learning_rate: 1.0e-4
       # The rate of each encoder level over the next one's, none decayed.
       layer_decay: 1.0
       # The AdamW weight decay of every matrix.
       weight_decay: 0.05
-      # The norm every step's gradient is clipped to, none.
-      max_grad_norm: .inf
+      # The norm every step's gradient is clipped to.
+      max_grad_norm: 1.0
     # How its heads are measured.
     evaluate:
       # The test images drawn beside each protocol's prediction.
