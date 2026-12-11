@@ -30,11 +30,13 @@ class LavaFlowConfig:
         build: The benchmark part the crops and verdicts are read from, published
             as <version>-<build>/dataset/.
         batch_size: How many crops one batch of the vector pass holds.
+        patchsize: The patch size the model reads, per axis and instrument.
         qualitative: Which queries are drawn beside what they retrieve.
     """
 
     build: str
     batch_size: int
+    patchsize: dict[str, dict[str, int]]
     qualitative: LavaFlowQualitativeConfig
 
 

@@ -77,6 +77,7 @@ def run_swim(
     )
     build = published_dataset_build(config, config.swim.build)
     model, device, layout = built_pretrained_model(config, build)
+    layout = layout.resized(config.swim.patchsize)
     workers = requested_read_workers(config, STAGE)
     asked = [PROTOCOLS[one] for one in protocols or PROTOCOLS]
     # A run of some protocols alone is tracked apart, never replacing a full one

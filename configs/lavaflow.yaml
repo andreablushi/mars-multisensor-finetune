@@ -12,6 +12,9 @@ lavaflow:
   # The crops per batch of the vector pass.
   batch_size: 1
 
+  # The patch size the model reads (FlexiViT).
+  patchsize: ${dataset.patchsize}
+
   # The queries drawn beside what they retrieve, which no score reads.
   qualitative:
     # The reflector crops drawn.

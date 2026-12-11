@@ -82,6 +82,7 @@ class SwimConfig:
             testing, the second validating and the rest training.
         shares: How many training tiles each share holds, each protocol trained on
             each share alone.
+        patchsize: The patch size the model reads, per axis and instrument.
         probe: The head's architecture.
         finetune: How the head is trained.
         validation: How each share's head is picked.
@@ -91,6 +92,7 @@ class SwimConfig:
     build: str
     folds: int
     shares: list[int]
+    patchsize: dict[str, dict[str, int]]
     probe: ProbeConfig
     finetune: FinetuneConfig
     validation: ValidationConfig

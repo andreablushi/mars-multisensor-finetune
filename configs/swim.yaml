@@ -18,6 +18,9 @@ swim:
   # The training tiles of each share, about 1%, 10% and 20% of the split, each trained on alone.
   shares: [500, 4000, 9000]
 
+  # The patch size the model reads (FlexiViT).
+  patchsize: ${dataset.patchsize}
+
   # The attentive head.
   probe:
     # The cross-attention blocks its points read the tokens through.

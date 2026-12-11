@@ -58,6 +58,7 @@ def run_lavaflow(
     model, device, layout = built_pretrained_model(
         config, published_dataset_build(config, config.dataset.build)
     )
+    layout = layout.resized(settings.patchsize)
     run = start_logging(
         recorded, run_name, LAVAFLOW, {"device": str(device), "baseline": baseline}
     )
