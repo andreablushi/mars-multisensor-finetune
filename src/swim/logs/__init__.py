@@ -1,1 +1,1 @@
-"""Writing what a run does, to the terminal and to Weights & Biases."""
+"""What the SWIM benchmark is logged as, and its drawn tiles."""

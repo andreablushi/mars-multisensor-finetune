@@ -1,0 +1,264 @@
+# The Mars-Bench CTX tasks as published at 6 m, under MOMO's heads and Mars-Bench's for detection.
+
+defaults:
+  - config
+  - _self_
+
+# The tasks run, all when null.
+tasks: null
+
+# The protocols trained and evaluated, probe (the frozen model) or fine-tune, both when null.
+protocols: null
+
+# The tasks, probed and fine-tuned.
+mars_bench_6m:
+  # The benchmark part the tasks are read from, published as <version>-<build>.
+  build: mars-bench
+
+  # The ground side of one pixel, in metres.
+  pixel_m: 6.0
+
+  # The percentiles an image is clipped at before its own z-score, as the dataset clips a CTX scan.
+  clip_percentiles: [1.0, 99.0]
+
+  # DoMars16k's landforms.
+  domars16k:
+    # The classes.
+    classes: 15
+    # The image channels read as observations of one sample, in order.
+    channels: [0]
+    # How its heads train, MOMO's fine-tuning.
+    finetune:
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
+      # Whether the loss weighs each class by its inverse frequency.
+      balanced: true
+      # Images per batch.
+      batch_size: 32
+      # The most passes over the training images.
+      epochs: 100
+      # The passes without a lower validation loss before a protocol stops.
+      patience: 5
+      # Whether the rate decays on a cosine, else stays at its peak.
+      cosine_decay: true
+      # The peak rate of the head.
+      head_learning_rate: 1.0e-4
+      # The peak rate of the encoders' last level when fine-tuned.
+      encoder_learning_rate: 1.0e-4
+      # The rate of each encoder level over the next one's.
+      layer_decay: 0.75
+      # The AdamW weight decay of every matrix.
+      weight_decay: 0.05
+      # The norm every step's gradient is clipped to.
+      max_grad_norm: 1.0
+    # How its heads are measured.
+    evaluate:
+      # The test images drawn beside each protocol's prediction.
+      qualitative: 3
+
+  # Whether the ground changed between two images.
+  change_cls_ctx:
+    # The classes.
+    classes: 2
+    # The image channels read as observations of one sample: before (blue), after (green).
+    channels: [2, 1]
+    # How its heads train, MOMO's fine-tuning.
+    finetune:
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
+      # Whether the loss weighs each class by its inverse frequency.
+      balanced: false
+      # Images per batch.
+      batch_size: 32
+      # The most passes over the training images.
+      epochs: 100
+      # The passes without a lower validation loss before a protocol stops.
+      patience: 5
+      # Whether the rate decays on a cosine, else stays at its peak.
+      cosine_decay: true
+      # The peak rate of the head.
+      head_learning_rate: 1.0e-4
+      # The peak rate of the encoders' last level when fine-tuned.
+      encoder_learning_rate: 1.0e-4
+      # The rate of each encoder level over the next one's.
+      layer_decay: 0.75
+      # The AdamW weight decay of every matrix.
+      weight_decay: 0.05
+      # The norm every step's gradient is clipped to.
+      max_grad_norm: 1.0
+    # How its heads are measured.
+    evaluate:
+      # The test images drawn beside each protocol's prediction.
+      qualitative: 3
+
+  # ConeQuest's cones, outlined.
+  conequest_seg:
+    # The classes, background first.
+    classes: 2
+    # The image channels read as observations of one sample, in order.
+    channels: [0]
+    # MOMO's UNetFormer decoder, the head.
+    probe:
+      # The channels of its finest stage, four times as many at its coarsest.
+      decoder_channels: 64
+      # The side in tokens of its local attention windows.
+      window: 8
+      # The dropout before its last convolution.
+      dropout: 0.1
+    # How its heads train, MOMO's fine-tuning.
+    finetune:
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
+      # Whether the loss weighs each class by its inverse frequency.
+      balanced: true
+      # Images per batch.
+      batch_size: 32
+      # The most passes over the training images.
+      epochs: 100
+      # The passes without a lower validation loss before a protocol stops.
+      patience: 5
+      # Whether the rate decays on a cosine, else stays at its peak.
+      cosine_decay: true
+      # The peak rate of the head.
+      head_learning_rate: 1.0e-4
+      # The peak rate of the encoders' last level when fine-tuned.
+      encoder_learning_rate: 1.0e-4
+      # The rate of each encoder level over the next one's.
+      layer_decay: 0.75
+      # The AdamW weight decay of every matrix.
+      weight_decay: 0.05
+      # The norm every step's gradient is clipped to.
+      max_grad_norm: 1.0
+      # The weights of MOMO's segmentation loss terms, of the paper's grid (Purohit et al. 2026).
+      loss:
+        # The Dice term.
+        dice: 0.5
+        # The class-weighted cross-entropy term.
+        cross_entropy: 0.2
+        # The boundary term.
+        boundary: 0.3
+        # The extra weight of a pixel on a class boundary in the boundary term.
+        boundary_weight: 4.0
+    # How its heads are measured.
+    evaluate:
+      # The test images drawn beside each protocol's prediction.
+      qualitative: 3
+
+  # Landslides, outlined.
+  mmls:
+    # The classes, background first.
+    classes: 2
+    # The image channels read as observations of one sample, CTX its last of seven.
+    channels: [6]
+    # MOMO's UNetFormer decoder, the head.
+    probe:
+      # The channels of its finest stage, four times as many at its coarsest.
+      decoder_channels: 64
+      # The side in tokens of its local attention windows.
+      window: 8
+      # The dropout before its last convolution.
+      dropout: 0.1
+    # How its heads train, MOMO's fine-tuning.
+    finetune:
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
+      # Whether the loss weighs each class by its inverse frequency.
+      balanced: true
+      # Images per batch.
+      batch_size: 32
+      # The most passes over the training images.
+      epochs: 100
+      # The passes without a lower validation loss before a protocol stops.
+      patience: 5
+      # Whether the rate decays on a cosine, else stays at its peak.
+      cosine_decay: true
+      # The peak rate of the head.
+      head_learning_rate: 1.0e-4
+      # The peak rate of the encoders' last level when fine-tuned.
+      encoder_learning_rate: 1.0e-4
+      # The rate of each encoder level over the next one's.
+      layer_decay: 0.75
+      # The AdamW weight decay of every matrix.
+      weight_decay: 0.05
+      # The norm every step's gradient is clipped to.
+      max_grad_norm: 1.0
+      # The weights of MOMO's segmentation loss terms, of the paper's grid (Purohit et al. 2026).
+      loss:
+        # The Dice term.
+        dice: 0.5
+        # The class-weighted cross-entropy term.
+        cross_entropy: 0.2
+        # The boundary term.
+        boundary: 0.3
+        # The extra weight of a pixel on a class boundary in the boundary term.
+        boundary_weight: 4.0
+    # How its heads are measured.
+    evaluate:
+      # The test images drawn beside each protocol's prediction.
+      qualitative: 3
+
+  # ConeQuest's cones, boxed.
+  conequest_det:
+    # The object categories.
+    classes: 1
+    # The image channels read as observations of one sample, in order.
+    channels: [0]
+    # How its heads train, Mars-Bench's detection training.
+    finetune:
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
+      # Images per batch.
+      batch_size: 32
+      # The most passes over the training images.
+      epochs: 100
+      # The passes without a lower validation loss before a protocol stops.
+      patience: 5
+      # Whether the rate decays on a cosine, else stays at its peak.
+      cosine_decay: false
+      # The peak rate of the head.
+      head_learning_rate: 1.0e-3
+      # The peak rate of the encoders' last level when fine-tuned.
+      encoder_learning_rate: 1.0e-3
+      # The rate of each encoder level over the next one's, none decayed.
+      layer_decay: 1.0
+      # The AdamW weight decay of every matrix.
+      weight_decay: 0.05
+      # The norm every step's gradient is clipped to, none.
+      max_grad_norm: .inf
+    # How its heads are measured.
+    evaluate:
+      # The test images drawn beside each protocol's prediction.
+      qualitative: 3
+
+  # Dust devils, boxed.
+  dust_devil_det:
+    # The object categories.
+    classes: 1
+    # The image channels read as observations of one sample, in order.
+    channels: [0]
+    # How its heads train, Mars-Bench's detection training.
+    finetune:
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
+      # Images per batch.
+      batch_size: 32
+      # The most passes over the training images.
+      epochs: 100
+      # The passes without a lower validation loss before a protocol stops.
+      patience: 5
+      # Whether the rate decays on a cosine, else stays at its peak.
+      cosine_decay: false
+      # The peak rate of the head.
+      head_learning_rate: 1.0e-3
+      # The peak rate of the encoders' last level when fine-tuned.
+      encoder_learning_rate: 1.0e-3
+      # The rate of each encoder level over the next one's, none decayed.
+      layer_decay: 1.0
+      # The AdamW weight decay of every matrix.
+      weight_decay: 0.05
+      # The norm every step's gradient is clipped to, none.
+      max_grad_norm: .inf
+    # How its heads are measured.
+    evaluate:
+      # The test images drawn beside each protocol's prediction.
+      qualitative: 3

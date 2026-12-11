@@ -1,1 +1,1 @@
-"""What every task shares: the configs and the pretrained models' interface."""
+"""What every benchmark shares: models, training, scores, logs and configs."""

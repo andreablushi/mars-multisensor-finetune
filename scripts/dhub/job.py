@@ -13,7 +13,8 @@ UV = "/opt/nuclio/uv/uv"
 HANDLERS = {
     "swim": "scripts.benchmark_swim:run_swim",
     "lavaflow": "scripts.benchmark_lavaflow:run_lavaflow",
-    "mars_bench": "scripts.benchmark_mars_bench:run_mars_bench",
+    "mars_bench_6m": "scripts.benchmark_mars_bench_6m:run_mars_bench_6m",
+    "mars_bench_48m": "scripts.benchmark_mars_bench_48m:run_mars_bench_48m",
     "benchmark": "scripts.benchmark:run_benchmark",
 }
 

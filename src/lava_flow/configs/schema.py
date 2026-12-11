@@ -28,12 +28,12 @@ class LavaFlowConfig:
 
     Attributes:
         build: The benchmark part the crops and verdicts are read from, published
-            as <version>-<build>/dataset/, or None to skip the retrieval.
+            as <version>-<build>/dataset/.
         batch_size: How many crops one batch of the vector pass holds.
         qualitative: Which queries are drawn beside what they retrieve.
     """
 
-    build: str | None
+    build: str
     batch_size: int
     qualitative: LavaFlowQualitativeConfig
 

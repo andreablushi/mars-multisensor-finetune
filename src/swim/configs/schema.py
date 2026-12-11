@@ -24,7 +24,6 @@ class FinetuneConfig(OptimizerConfig):
 
     Attributes:
         batch_size: How many tiles one training batch holds, each cut to the budget.
-        budget_scale: The most a training batch's budget is multiplied by.
         passes: How many passes over a share of the tiles the head trains for, its
             steps never fewer than min_steps.
         min_steps: The fewest steps a share of the tiles trains for.
@@ -34,7 +33,6 @@ class FinetuneConfig(OptimizerConfig):
     """
 
     batch_size: int
-    budget_scale: float
     passes: int
     min_steps: int
     warmup_share: float
@@ -80,8 +78,6 @@ class SwimConfig:
     Attributes:
         build: The build whose labelled tiles are read, published as
             <version>-dataset-<build>.
-        instruments: The instruments the head reads.
-        protocols: The protocols trained and evaluated, as PROTOCOLS names them.
         folds: How many equal folds the labelled tiles are dealt into, the first
             testing, the second validating and the rest training.
         shares: How many training tiles each share holds, each protocol trained on
@@ -93,8 +89,6 @@ class SwimConfig:
     """
 
     build: str
-    instruments: list[str]
-    protocols: list[str]
     folds: int
     shares: list[int]
     probe: ProbeConfig

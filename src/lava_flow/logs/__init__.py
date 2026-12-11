@@ -1,1 +1,1 @@
-"""Writing what the retrieval comes to, to Weights & Biases."""
+"""What the retrieval is logged as, and its drawn queries."""

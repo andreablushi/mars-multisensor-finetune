@@ -19,6 +19,7 @@ from lava_flow.configs.schema import Config
 from lava_flow.evaluation.evaluate import evaluate_lavaflow
 from lava_flow.logs.retrieval import LAVAFLOW
 from shared.configs.load import load_config
+from shared.configs.schema import Phase
 
 log = console_logger(__name__)
 
@@ -29,6 +30,7 @@ STAGE = "lavaflow"
 def run_lavaflow(
     run_name: str,
     overrides: list[str] | None = None,
+    phase: str | None = None,
     baseline: str | None = None,
 ) -> None:
     """Retrieve a logged model's lava flow crops, logging how early each finds the rest.
@@ -38,6 +40,7 @@ def run_lavaflow(
             tracked run.
         overrides: What to change in the configs, as dotted keys, over the trained
             run's logged values and this repository's yamls.
+        phase: "finetune" to skip the retrieval, which trains nothing.
         baseline: "random" to retrieve with the MAE as its seed draws it, "momo"
             skipping it, MOMO reading CTX alone.
     """
@@ -49,8 +52,8 @@ def run_lavaflow(
     )
     settings = config.lavaflow
     name = sharad.LAYOUT.instrument
-    if settings.build is None or name not in config.model.instruments:
-        log.info("%s skipped: it needs a build and SHARAD", LAVAFLOW)
+    if name not in config.model.instruments or phase == Phase.finetune:
+        log.info("%s skipped: it reads SHARAD and trains nothing", LAVAFLOW)
         return
     model, device, layout = built_pretrained_model(
         config, published_dataset_build(config, config.dataset.build)

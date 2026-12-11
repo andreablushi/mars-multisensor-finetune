@@ -1,14 +1,16 @@
-# Platform project.
+# Where and how each stage runs on DigitalHub.
+
+# The platform project.
 project: mars-multisensor-features
 
-# Repository a job clones.
+# The repository a job clones.
 repository: https://github.com/andreablushi/mars-multisensor-finetune
 
-# Job interpreter and base image.
+# The job's interpreter and base image.
 python_version: PYTHON3_13
 base_image: python:3.13-slim
 
-# Function, profile and resources of each stage; tile readers are twice the cores.
+# The function, profile and resources of each stage; tile readers are twice the cores.
 stages:
   swim:
     function: benchmark-swim
@@ -18,11 +20,15 @@ stages:
     function: benchmark-lavaflow
     profile: 1xv100-shared
     resources: {cpu: "4", mem: 16Gi, disk: 30Gi}
-  mars_bench:
-    function: benchmark-mars-bench
+  mars_bench_6m:
+    function: benchmark-mars-bench-6m
+    profile: 1xv100-shared
+    resources: {cpu: "4", mem: 24Gi, disk: 100Gi}
+  mars_bench_48m:
+    function: benchmark-mars-bench-48m
     profile: 1xv100-shared
     resources: {cpu: "4", mem: 24Gi, disk: 100Gi}
   benchmark:
     function: benchmark-mae
-    profile: ${digitalhub.stages.swim.profile}
-    resources: ${digitalhub.stages.swim.resources}
+    profile: 1xv100-shared
+    resources: {cpu: "4", mem: 24Gi, disk: 100Gi}

@@ -3,34 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import NamedTuple
 
 import numpy as np
 from lavaflow.configs import REFLECTOR
 from mars_multisensor_mae.evaluation.metrics import retrieval_metrics
 
-
-class LavaFlowScore(NamedTuple):
-    """One row of the lava flow scores table.
-
-    Attributes:
-        pooling: How the tokens were pooled, "CLS", "GAP" or "GAP-surface".
-        gallery: What the gallery leaves out, "track-out" or "tile-out".
-        metric: The metric's name, "mAP".
-        value: What it came to.
-    """
-
-    pooling: str
-    gallery: str
-    metric: str
-    value: float
+from shared.logs.benchmark import Score
 
 
 def lavaflow_scores(
     neighbours: Mapping[str, np.ndarray],
     verdicts: np.ndarray,
     galleries: Mapping[str, np.ndarray],
-) -> list[LavaFlowScore]:
+) -> list[Score]:
     """Return the reflector queries' mAP for each pooling and gallery.
 
     Args:
@@ -45,9 +30,8 @@ def lavaflow_scores(
     """
     queried = verdicts == REFLECTOR  # (N,)
     return [
-        LavaFlowScore(
-            pooling,
-            gallery,
+        Score(
+            {"pooling": pooling, "gallery": gallery},
             "mAP",
             float(retrieval_metrics(held, verdicts, hidden)["mAP"][queried].mean()),
         )

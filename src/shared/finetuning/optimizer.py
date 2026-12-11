@@ -12,8 +12,7 @@ from mars_multisensor_mae.training.optimizer import (
 from torch import nn
 from torch.optim.lr_scheduler import LambdaLR
 
-from shared.architecture import BenchmarkModel
-from shared.architecture.protocols import FinetunedModel
+from shared.architecture.benchmark_model import BenchmarkModel
 from shared.configs.schema import OptimizerConfig
 
 
@@ -75,7 +74,7 @@ def optimizer_and_schedule(
             decay,
             optimizer_config.layer_decay,
         )
-        if isinstance(model, FinetunedModel)
+        if model.finetuned
         else []
     )
     return grouped_optimizer_and_schedule(

@@ -1,1 +1,1 @@
-"""What every task's labelled places are split by."""
+"""Reading a task's images and targets in batches of the model's patches."""

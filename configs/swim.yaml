@@ -1,73 +1,61 @@
-# The SWIM benchmark's section and switches over the shared ones.
+# The ice SWIM maps under each tile, probed and fine-tuned.
+
 defaults:
   - config
   - _self_
 
-# Whether only the heads are fine-tuned and logged; both phases when neither is asked.
-finetune: false
-# Whether only the logged heads are evaluated on the test tiles.
-evaluate: false
+# The protocols trained and evaluated, probe (the frozen model) or fine-tune, both when null.
+protocols: null
 
-# SWIM's ice under each tile, probed and fine-tuned.
+# The tiles, the heads and how they train.
 swim:
-  # Build whose tiles SWIM labels, read with every label it has.
+  # The build whose tiles SWIM labels, read with every label it has.
   build: training
 
-  # Instruments the head reads.
-  instruments: ${model.instruments}
-
-  # Protocols trained and evaluated, of attentive-probe and fine-tune; a run of only
-  # some is tracked as <run>-<protocol>, one suffix per protocol.
-  protocols: [attentive-probe, fine-tune]
-
-  # Equal folds the labelled tiles are dealt into, by squares of SQUARE_DEG degrees
-  # each dealt whole: the first tests, the second validates, the rest train.
+  # The equal folds the tiles are dealt into by 10-degree square: the first tests, the second validates, the rest train.
   folds: 10
 
-  # Training tiles of each share, about 1%, 10% and 20% of the split, the first
-  # tiles of one draw; each protocol trains on each share alone.
+  # The training tiles of each share, about 1%, 10% and 20% of the split, each trained on alone.
   shares: [500, 4000, 9000]
 
-  # The attentive probe read over the model's tokens.
+  # The attentive head.
   probe:
-    # Cross-attention blocks the probe's points read the tokens through.
+    # The cross-attention blocks its points read the tokens through.
     depth: 1
 
-  # How the attentive probe is trained, frozen over the model and fine-tuned.
+  # How the heads train.
   finetune:
-    # Tiles per training batch, each cut to the budget around one centre; 32 fit the
-    # V100 at twice the budget.
+    # The tiles per batch, each cut to the pretraining's budget; 32 fit the V100 at twice it.
     batch_size: 32
-    # Largest budget multiplier drawn per training batch, the pretraining's.
-    budget_scale: ${dataset.budget_scale}
-    # Passes over a share of the tiles, its steps never fewer than min_steps.
+    # The passes over a share of the tiles.
     passes: 20
-    # Fewest steps a share of the tiles trains for.
+    # The fewest steps a share of the tiles trains for.
     min_steps: 1000
-    # Share of each schedule's steps the rate warms up for before the cosine decay.
+    # The share of the steps the rate warms up for before its cosine decay.
     warmup_share: 0.1
-    head_learning_rate: 0.001
-    # Fine-tuning trains the encoders and the cross-sensor encoder whole.
-    encoder_learning_rate: 0.0001
-    # Fine-tuned rate of each layer over the next one's, as MAE fine-tunes a ViT-B (He et al. 2022).
+    # The peak rate of the head.
+    head_learning_rate: 1.0e-3
+    # The peak rate of the encoders' last level when fine-tuned.
+    encoder_learning_rate: 1.0e-4
+    # The rate of each encoder level over the next one's, as MAE fine-tunes a ViT-B (He et al. 2022).
     layer_decay: 0.65
+    # The AdamW weight decay of every matrix.
     weight_decay: 0.05
-    # Norm every step's gradient is clipped to.
+    # The norm every step's gradient is clipped to.
     max_grad_norm: 1.0
 
   # How each share's head is picked on the validation tiles.
   validation:
-    # Tiles of the k-fold validation fold every validation reads, the first of one
-    # draw.
+    # The validation tiles read, the first of one draw.
     sample_size: 500
-    # Validations of each share of the tiles, evenly apart, kept at its best R2.
+    # The validations of each share, evenly apart, its head kept at the best R2.
     per_share: 4
 
-  # How the head is measured on the validation and test tiles.
+  # How the heads are measured on the test tiles.
   evaluation:
-    # Tiles per batch in validation and test, each read whole as the MAE evaluates.
+    # The whole tiles per batch, in validation too.
     batch_size: 1
-    # Test tiles drawn as SWIM's targets beside the predicted, a row per target,
-    # over every observation of the instrument shown, as qualitative 1, 2 and 3.
+    # The test tiles drawn, as qualitative 1, 2 and 3.
     tiles: [b248_c0436, b252_c0422, b114_c0190]
+    # The instrument they are drawn over.
     shown: CTX

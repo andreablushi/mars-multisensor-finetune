@@ -1,6 +1,8 @@
-# Every task's sections and switches, run in one job.
+# Every task, run in one job.
+
 defaults:
   - swim
   - lavaflow
-  - mars_bench
+  - mars_bench_6m
+  - mars_bench_48m
   - _self_

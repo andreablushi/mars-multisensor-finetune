@@ -12,16 +12,23 @@ import torch
 from mars_multisensor_mae.dataset.loader import tile_loader
 from mars_multisensor_mae.dataset.models.patch import PatchLayout
 from mars_multisensor_mae.dataset.store import DatasetBuild
+from mars_multisensor_mae.logs.tracker import console_logger
 from torch import Tensor
 from wandb.sdk.wandb_run import Run
 
-from shared.architecture import BenchmarkModel
+from shared.architecture.benchmark_model import BenchmarkModel
+from shared.finetuning.best_weights import BestWeights
 from shared.finetuning.optimizer import optimizer_and_schedule
+from shared.finetuning.step import trained_step_loss
+from shared.logs.benchmark import keyed_scores, log_step
 from swim.configs.schema import SwimConfig
 from swim.dataset.loader import read_budget_crops_batch
-from swim.finetuning.step import trained_step_loss
-from swim.finetuning.validate import best_validation_weights, validation_scores
-from swim.logs.benchmark import log_step, log_validation
+from swim.evaluation.metrics import ice_consistency_scores
+from swim.evaluation.predict import predicted_tiles_by_model
+from swim.finetuning.loss import mean_squared_error
+from swim.logs.benchmark import BENCHMARK, VALIDATION_KEY
+
+log = console_logger(__name__)
 
 
 def finetune(
@@ -33,6 +40,7 @@ def finetune(
     spread: np.ndarray,
     layout: PatchLayout,
     budget: Mapping[str, int],
+    budget_scale: float,
     swim_config: SwimConfig,
     workers: int,
     seed: int,
@@ -51,9 +59,10 @@ def finetune(
         targets: SWIM's value of every point for each target, keyed by the
             tile. (P * P, Z)
         spread: Each target's standard deviation, which the loss divides by. (Z,)
-        layout: How each instrument read is cut into patches, and the shape the
-            model reads one in.
+        layout: How each instrument is cut into patches, and the shape the model
+            reads one in.
         budget: How many patches of each instrument a training tile keeps.
+        budget_scale: The most a training batch's budget is multiplied by.
         swim_config: How the heads train and for how many passes over the tiles,
             how often they are validated, and how many tiles one validation batch
             holds.
@@ -64,8 +73,8 @@ def finetune(
         share: What the share of the tiles trained on is logged as.
 
     Returns:
-        kept: Each model's trained parameters at its highest mean validation R2,
-            keyed by protocol, then by parameter.
+        kept: Each model's trained weights at its highest mean validation R2, keyed
+            by protocol, then by name.
     """
     settings = swim_config.finetune
     # Each share trains for its passes, never fewer than the fewest steps
@@ -80,14 +89,14 @@ def finetune(
         training,
         layout,
         budget,
-        settings.budget_scale,
+        budget_scale,
         seed,
         settings.batch_size,
         workers,
         True,
         True,
         read_batch=partial(
-            read_budget_crops_batch, targets=targets, scale=settings.budget_scale
+            read_budget_crops_batch, targets=targets, scale=budget_scale
         ),
     )
     validation = tile_loader(
@@ -110,7 +119,7 @@ def finetune(
     # Each protocol has its own scaler, so an overflow skips only its own step
     scalers = {protocol: torch.amp.GradScaler(device.type) for protocol in models}
     scale = torch.as_tensor(spread, device=device)
-    best, kept = dict.fromkeys(models, -math.inf), {}
+    best = BestWeights(models)
     batches = chain.from_iterable(repeat(training))
     for model in models.values():
         model.train()
@@ -125,22 +134,46 @@ def finetune(
                 *optimizers[protocol],
                 scalers[protocol],
                 tokens,
-                target,
-                scale,
-                scored,
+                partial(mean_squared_error, target=target, spread=scale, scored=scored),
                 settings.max_grad_norm,
                 device,
             )
             for protocol, model in models.items()
         }
-        log_step(run, step, share, {name: float(one) for name, one in losses.items()})
+        log_step(
+            run,
+            BENCHMARK,
+            step,
+            {
+                f"{protocol}/{share}/train/loss": float(one)
+                for protocol, one in losses.items()
+            },
+        )
         if step % validate_every and step < num_steps:
             continue
         for model in models.values():
             model.eval()
-        scores = validation_scores(models, validation, targets, share, device)
-        log_validation(run, step, scores)
-        best, kept = best_validation_weights(models, scores, best, kept, share, step)
+        scores = {
+            protocol: ice_consistency_scores(held, targets, share, protocol)
+            for protocol, held in predicted_tiles_by_model(
+                models, validation, device
+            ).items()
+        }
+        fits = {
+            protocol: float(np.mean([one.value for one in held if one.metric == "R2"]))
+            for protocol, held in scores.items()
+        }
+        log_step(
+            run,
+            BENCHMARK,
+            step,
+            keyed_scores(
+                [one for held in scores.values() for one in held], VALIDATION_KEY
+            ),
+        )
+        for protocol, fit in fits.items():
+            log.info("%s %s step %d validation R2 %.4f", protocol, share, step, fit)
+        best.keep(models, fits)
         for model in models.values():
             model.train()
-    return kept
+    return best.weights

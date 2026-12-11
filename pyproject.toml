@@ -34,7 +34,7 @@ requires = ["uv_build>=0.10.2,<0.11.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["lava_flow", "mars_bench_ctx", "shared", "swim"]
+module-name = ["lava_flow", "mars_bench_48m", "mars_bench_6m", "shared", "swim"]
 
 [dependency-groups]
 dev = [
@@ -57,4 +57,4 @@ ignore = ["D100", "D104"]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"src/mars_bench_ctx/architecture/components/unetformer.py" = ["D", "E501"]
+"src/mars_bench_6m/architecture/components/unetformer.py" = ["D", "E501"]

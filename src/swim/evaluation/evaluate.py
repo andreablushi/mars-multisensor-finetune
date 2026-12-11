@@ -12,11 +12,12 @@ from mars_multisensor_mae.dataset.patches import drawn_arrays
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from wandb.sdk.wandb_run import Run
 
-from shared.architecture import BenchmarkModel
+from shared.architecture.benchmark_model import BenchmarkModel
+from shared.logs.benchmark import log_results
 from swim.configs.schema import SwimConfig
 from swim.evaluation.metrics import ice_consistency_scores
 from swim.evaluation.predict import predicted_tiles_by_model
-from swim.logs.benchmark import log_benchmark
+from swim.logs.benchmark import BENCHMARK, TEST_KEY
 from swim.logs.images.ice import ice_image
 
 
@@ -43,8 +44,8 @@ def evaluate(
             tile over at least the test tiles. (P * P, Z)
         layout: How each instrument is cut into patches, and the shape the model
             reads one in.
-        swim_config: The instruments the models read, how many tiles one batch
-            holds, and the tiles drawn over which instrument's observations.
+        swim_config: How many tiles one batch holds, and the tiles drawn over which
+            instrument's observations.
         seed: What fixes each fixed cut.
         workers: How many processes read tiles beside the models.
         device: Where the models run.
@@ -55,7 +56,7 @@ def evaluate(
     loader = tile_loader(
         build,
         test,
-        layout.only(swim_config.instruments),
+        layout,
         None,
         1.0,
         seed,
@@ -70,10 +71,7 @@ def evaluate(
     }
     for model in flat.values():
         model.eval()
-    predictions = {key: {} for key in flat}
-    for batch, tiles in loader:
-        for key, held in predicted_tiles_by_model(flat, batch, tiles, device).items():
-            predictions[key].update(held)
+    predictions = predicted_tiles_by_model(flat, loader, device)
     drawn = list(models)[-1]
     by_tile = build.read_observation_metadata()
     images = [
@@ -93,4 +91,4 @@ def evaluate(
         for (share, protocol), held in predictions.items()
         for score in ice_consistency_scores(held, targets, share, protocol)
     ]
-    log_benchmark(run, scores, images)
+    log_results(run, BENCHMARK, TEST_KEY, scores, images)

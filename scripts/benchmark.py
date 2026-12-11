@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hydra
 from benchmark_lavaflow import run_lavaflow
-from benchmark_mars_bench import run_mars_bench
+from benchmark_mars_bench_6m import run_mars_bench_6m
+from benchmark_mars_bench_48m import run_mars_bench_48m
 from benchmark_swim import run_swim
 from dhub.submit import run_stage
 from digitalhub_runtime_python import handler
@@ -12,7 +13,7 @@ from omegaconf import DictConfig
 
 STAGE = "benchmark"
 
-TASKS = ("swim", "lavaflow", "mars_bench")
+TASKS = ("swim", "lavaflow", "mars_bench_6m", "mars_bench_48m")
 
 
 def task_overrides(overrides: list[str], task: str) -> list[str]:
@@ -33,10 +34,10 @@ def task_overrides(overrides: list[str], task: str) -> list[str]:
 def run_benchmark(
     run_name: str,
     overrides: list[str] | None = None,
-    finetune: bool = False,
-    evaluate: bool = False,
+    phase: str | None = None,
     baseline: str | None = None,
-    resolution: str | None = None,
+    tasks: list[str] | None = None,
+    protocols: list[str] | None = None,
 ) -> None:
     """Benchmark one logged model on SWIM's ice, its lava flow crops, then Mars-Bench.
 
@@ -45,24 +46,30 @@ def run_benchmark(
             tracked runs.
         overrides: What to change in the configs, as dotted keys, over the trained
             run's logged values and this repository's yamls.
-        finetune: Whether to fine-tune and log the SWIM and Mars-Bench heads alone.
-        evaluate: Whether to evaluate the logged SWIM and Mars-Bench heads alone.
+        phase: "finetune" or "evaluate" to run that one alone, both when None.
         baseline: Which baseline is benchmarked in place of the logged model.
-        resolution: The Mars-Bench resolution benchmarked, both when None.
+        tasks: The Mars-Bench tasks run, all when None.
+        protocols: The protocols SWIM and Mars-Bench run, both when None.
     """
     held = overrides or []
     run_swim.__wrapped__(
-        run_name, task_overrides(held, "swim"), finetune, evaluate, baseline
+        run_name, task_overrides(held, "swim"), phase, baseline, protocols
     )
-    run_lavaflow.__wrapped__(run_name, task_overrides(held, "lavaflow"), baseline)
-    run_mars_bench.__wrapped__(
-        run_name,
-        task_overrides(held, "mars_bench"),
-        finetune,
-        evaluate,
-        baseline,
-        resolution,
+    run_lavaflow.__wrapped__(
+        run_name, task_overrides(held, "lavaflow"), phase, baseline
     )
+    for run_mars_bench, stage in (
+        (run_mars_bench_6m, "mars_bench_6m"),
+        (run_mars_bench_48m, "mars_bench_48m"),
+    ):
+        run_mars_bench.__wrapped__(
+            run_name,
+            task_overrides(held, stage),
+            phase,
+            baseline,
+            tasks,
+            protocols,
+        )
 
 
 @hydra.main(config_path="../configs", config_name="benchmark", version_base="1.3")

@@ -1,0 +1,79 @@
+"""Benchmarking one logged model on Mars-Bench at 48 m, here or with dh=true."""
+
+from __future__ import annotations
+
+import hydra
+from dhub.submit import run_stage
+from digitalhub_runtime_python import handler
+from mars_bench.coarser.configs import COARSER_ROOT
+from omegaconf import DictConfig
+from utils.mars_bench import run_mars_bench_tasks
+from utils.models import overrides_with_baseline_instruments
+
+from mars_bench_48m.architecture.load import task_head_builder
+from mars_bench_48m.configs.schema import Config
+from mars_bench_48m.dataset.loader import read_task_data
+from shared.configs.load import load_config
+
+STAGE = "mars_bench_48m"
+
+TASKS = ("domars16k", "conequest_seg")
+
+
+@handler()
+def run_mars_bench_48m(
+    run_name: str,
+    overrides: list[str] | None = None,
+    phase: str | None = None,
+    baseline: str | None = None,
+    tasks: list[str] | None = None,
+    protocols: list[str] | None = None,
+) -> None:
+    """Fine-tune and evaluate the asked protocols on each asked 48 m task, or one phase.
+
+    Args:
+        run_name: What the run is called, which names the model read and the
+            tracked runs.
+        overrides: What to change in the configs, as dotted keys, over the trained
+            run's logged values and this repository's yamls.
+        phase: "finetune" to train and log the heads alone, "evaluate" to score the
+            logged ones alone, both when None.
+        baseline: Which baseline is benchmarked in place of the logged model,
+            "random" keeping the seed's own weights, "momo" MOMO's on CTX alone.
+        tasks: The tasks run, all when None.
+        protocols: The protocols run, "probe" or "fine-tune", both when None.
+    """
+    config, recorded = load_config(
+        Config,
+        STAGE,
+        run_name,
+        overrides_with_baseline_instruments(overrides, baseline),
+    )
+    run_mars_bench_tasks(
+        config,
+        recorded,
+        STAGE,
+        COARSER_ROOT.name,
+        TASKS,
+        read_task_data,
+        task_head_builder,
+        run_name,
+        phase,
+        baseline,
+        tasks,
+        protocols,
+    )
+
+
+@hydra.main(config_path="../configs", config_name="mars_bench_48m", version_base="1.3")
+def main(composed: DictConfig) -> None:
+    """Run the 48 m benchmark here or submit it, as the composed switches ask.
+
+    Args:
+        composed: The 48 m section and switches, overrides applied.
+    """
+    run_stage(STAGE, run_mars_bench_48m, composed)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,39 +1,10 @@
-"""Splitting SWIM's labelled tiles by place, and drawing the shares trained on."""
+"""Drawing the shares of the training tiles the heads are trained on."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
-from ice_consistency.models import IceLabel
 from mars_multisensor_mae.configs.load import named_sample
-
-from shared.dataset.split import balanced_kfold_split, square_of
-
-
-def balanced_kfold_tile_split(
-    labels: Mapping[str, IceLabel], folds: int, seed: int
-) -> tuple[list[str], list[str], list[str]]:
-    """Return the labelled tiles split by place into training, validation and test.
-
-    Args:
-        labels: Each tile's ice at both depths, keyed by the tile.
-        folds: How many equal folds the tiles are dealt into, the first testing, the
-            second validating and the rest training.
-        seed: The run's seed, which fixes the deal.
-
-    Returns:
-        training: The training tiles.
-        validation: The validation tiles.
-        test: The test tiles.
-    """
-    tiles = sorted(labels)
-    return balanced_kfold_split(
-        tiles,
-        [(labels[tile].ice_1_5m, labels[tile].ice_5m) for tile in tiles],
-        [square_of(labels[tile].centre_lat, labels[tile].centre_lon) for tile in tiles],
-        folds,
-        seed,
-    )
 
 
 def training_shares(

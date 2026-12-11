@@ -21,5 +21,5 @@ def mean_squared_error(
             points with a value, then over the targets. ()
     """
     valid = scored.unsqueeze(-1) & target.isfinite()  # (B, P * P, Z)
-    error = ((prediction - target.nan_to_num()) / spread) ** 2 * valid
+    error = ((prediction.float() - target.nan_to_num()) / spread) ** 2 * valid
     return (error.sum((0, 1)) / valid.sum((0, 1)).clamp(min=1)).mean()

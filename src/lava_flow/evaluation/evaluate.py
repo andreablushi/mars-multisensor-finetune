@@ -23,7 +23,8 @@ from lava_flow.dataset.loader import read_lavaflow_crops
 from lava_flow.evaluation.metrics import lavaflow_scores
 from lava_flow.evaluation.vectors import crop_vectors
 from lava_flow.logs.images.retrieval import lavaflow_image
-from lava_flow.logs.retrieval import log_lavaflow
+from lava_flow.logs.retrieval import LAVAFLOW, SCORE_KEY
+from shared.logs.benchmark import log_results
 
 
 def evaluate_lavaflow(
@@ -124,4 +125,4 @@ def evaluate_lavaflow(
                 ranked[query, retrieved].tolist(),
             )
         )
-    log_lavaflow(run, scores, images)
+    log_results(run, LAVAFLOW, SCORE_KEY, scores, images)

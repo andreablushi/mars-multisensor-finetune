@@ -1,41 +1,35 @@
-"""Predicting SWIM's points of a batch of whole tiles with several models."""
+"""Predicting SWIM's points of some whole tiles with several models."""
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Mapping
 
 import torch
-from mars_multisensor_mae.architecture.models.tokens import Tokens
+from torch.utils.data import DataLoader
 
-from shared.architecture import BenchmarkModel
+from shared.architecture.benchmark_model import BenchmarkModel
+from shared.evaluation.predict import head_outputs_by_model
 from swim.evaluation.metrics import TilePredictions
 
 
-def predicted_tiles_by_model(
-    models: Mapping[Hashable, BenchmarkModel],
-    batch: dict[str, Tokens],
-    tiles: Sequence[str],
-    device: torch.device,
-) -> dict[Hashable, TilePredictions]:
-    """Return every model's prediction of each tile of one batch of whole tiles.
+def predicted_tiles_by_model[K: Hashable](
+    models: Mapping[K, BenchmarkModel], loader: DataLoader, device: torch.device
+) -> dict[K, TilePredictions]:
+    """Return every model's prediction of each tile of one split.
 
     Args:
         models: Each model, on the device, in eval mode.
-        batch: Each instrument's patches over the tiles, each tile read whole.
-        tiles: The tile of each row of the batch.
+        loader: The split, in batches of whole tiles beside their names.
         device: Where the models run.
 
     Returns:
         predictions: Each model's prediction of every point and target of each tile,
             keyed as the models, then by tile. (P * P, Z)
     """
-    tokens = {name: one.to(device) for name, one in batch.items()}
-    contexts, predictions = {}, {}
+    predictions = {key: {} for key in models}
     with torch.no_grad(), torch.autocast(device.type, dtype=torch.float16):
-        for key, model in models.items():
-            # A frozen pretrained model shared by several models is read once
-            if id(model.pretrained) not in contexts:
-                contexts[id(model.pretrained)] = model.pretrained(tokens)
-            predicted = model.probe(contexts[id(model.pretrained)]).float().cpu()
-            predictions[key] = dict(zip(tiles, predicted.numpy(), strict=True))
+        for batch, tiles in loader:
+            for key, output in head_outputs_by_model(models, batch, device):
+                points = output.float().cpu().numpy()
+                predictions[key].update(zip(tiles, points, strict=True))
     return predictions

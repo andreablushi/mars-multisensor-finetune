@@ -3,31 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import NamedTuple
 
 import numpy as np
 
+from shared.logs.benchmark import Score
 from swim.dataset.loader import TARGETS
 
 TilePredictions = dict[str, np.ndarray]
-
-
-class IceScore(NamedTuple):
-    """One row of the scores table.
-
-    Attributes:
-        share: The share of the training tiles the model was trained on.
-        protocol: The protocol, "attentive-probe" or "fine-tune".
-        target: The target scored, as TARGETS names it.
-        metric: The metric's name, "RMSE" or "R2".
-        value: What it came to.
-    """
-
-    share: str
-    protocol: str
-    target: str
-    metric: str
-    value: float
 
 
 def root_mean_squared_error(predicted: np.ndarray, truth: np.ndarray) -> float:
@@ -66,7 +48,7 @@ def ice_consistency_scores(
     targets: Mapping[str, np.ndarray],
     share: str,
     protocol: str,
-) -> list[IceScore]:
+) -> list[Score]:
     """Return one model's RMSE and R2 of each target over every point of its tiles.
 
     Args:
@@ -84,7 +66,7 @@ def ice_consistency_scores(
         np.stack([held[tile] for tile in tiles]) for held in (predictions, targets)
     )  # (T, P * P, Z)
     return [
-        IceScore(share, protocol, name, metric, value)
+        Score({"share": share, "protocol": protocol, "target": name}, metric, value)
         for at, name in enumerate(TARGETS)
         for metric, value in (
             ("RMSE", root_mean_squared_error(predicted[..., at], wanted[..., at])),

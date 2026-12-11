@@ -14,8 +14,6 @@ ARTIFACTS_ROOT = REPO_ROOT / "artifacts"
 
 BENCHMARKS_ROOT = REPO_ROOT / "benchmarks"
 
-OVERALL = "benchmark/overall"
-
 
 def build_root(build: str, root: str) -> Path:
     """Return where one build of the dataset sits on this machine.

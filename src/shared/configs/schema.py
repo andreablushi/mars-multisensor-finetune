@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from mars_multisensor_mae.configs.schema import (
     DigitalHubConfig,
@@ -10,6 +11,13 @@ from mars_multisensor_mae.configs.schema import (
     MOMOConfig,
 )
 from omegaconf import II
+
+
+class Phase(StrEnum):
+    """The phases of a benchmark, one run alone or both in turn."""
+
+    finetune = "finetune"
+    evaluate = "evaluate"
 
 
 @dataclass
@@ -85,6 +93,77 @@ class OptimizerConfig:
     encoder_learning_rate: float
     layer_decay: float
     weight_decay: float
+
+
+@dataclass(kw_only=True)
+class ImageFinetuneConfig(OptimizerConfig):
+    """How the heads of a Mars-Bench task train.
+
+    Attributes:
+        augment: Whether training images are flipped and turned.
+        batch_size: How many images one batch holds.
+        epochs: The most passes over the training images.
+        patience: How many passes without a lower validation loss stop a protocol.
+        cosine_decay: Whether the rate decays on a cosine, else stays.
+        max_grad_norm: The norm every step's gradient is clipped to.
+    """
+
+    augment: bool
+    batch_size: int
+    epochs: int
+    patience: int
+    cosine_decay: bool
+    max_grad_norm: float
+
+
+@dataclass(kw_only=True)
+class ClassificationFinetuneConfig(ImageFinetuneConfig):
+    """How the heads naming a class train.
+
+    Attributes:
+        balanced: Whether the loss weighs each class by its inverse frequency.
+    """
+
+    balanced: bool
+
+
+@dataclass
+class SegmentationLossConfig:
+    """MOMO's segmentation loss.
+
+    Attributes:
+        dice: The weight of the Dice term.
+        cross_entropy: The weight of the class-weighted cross-entropy term.
+        boundary: The weight of the boundary term.
+        boundary_weight: The extra weight of a boundary pixel in that term.
+    """
+
+    dice: float
+    cross_entropy: float
+    boundary: float
+    boundary_weight: float
+
+
+@dataclass(kw_only=True)
+class SegmentationFinetuneConfig(ClassificationFinetuneConfig):
+    """How the heads naming each pixel's class train.
+
+    Attributes:
+        loss: The weight of each loss term.
+    """
+
+    loss: SegmentationLossConfig
+
+
+@dataclass
+class ImageEvaluateConfig:
+    """How the heads of a Mars-Bench task are measured.
+
+    Attributes:
+        qualitative: How many test images are drawn.
+    """
+
+    qualitative: int
 
 
 @dataclass(kw_only=True)

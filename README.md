@@ -1,6 +1,6 @@
-# SWIM Ice Benchmark of the Multi-Sensor Masked Autoencoder
+# Benchmarks of the Multi-Sensor Masked Autoencoder
 
-The SWIM ice benchmark of a model trained by
+The SWIM ice, lava flow and Mars-Bench benchmarks of a model trained by
 [mars-multisensor-mae](https://github.com/andreablushi/mars-multisensor-mae), on the labels of
 [mars-multisensor-benchmark](https://github.com/andreablushi/mars-multisensor-benchmark).
 
@@ -21,14 +21,15 @@ git config core.hooksPath .githooks            # ruff runs before a push
 uv run python scripts/benchmark.py run_name=<group>/<name>                            # here
 uv run python scripts/benchmark.py dh=true run_name=<group>/<name>                    # on DigitalHub
 uv run python scripts/benchmark.py dh=true mae_ref=<tag> run_name=<group>/<name>      # a model of an MAE branch
-uv run python scripts/benchmark_swim.py dh=true evaluate=true run_name=<group>/<name> # the logged heads alone
-uv run python scripts/benchmark_swim.py dh=true swim.protocols=[fine-tune] run_name=<group>/<name>  # fine-tuning alone
-uv run python scripts/benchmark_mars_bench.py dh=true resolution=coarser run_name=<group>/<name>    # Mars-Bench at 48 m alone
+uv run python scripts/benchmark_swim.py dh=true phase=evaluate run_name=<group>/<name>  # the logged heads alone
+uv run python scripts/benchmark_mars_bench_48m.py dh=true run_name=<group>/<name>       # Mars-Bench at 48 m alone
+uv run python scripts/benchmark_mars_bench_6m.py dh=true tasks=[mmls] protocols=[fine-tune] run_name=<group>/<name>  # one task and protocol
 ```
 
 - The model is rebuilt from what its W&B training run logged: overrides change `swim.*`,
-  `lavaflow.*`, `mars_bench.*` and `digitalhub.*`, and `++` a logged key (`++dataset.budget.CTX=96`).
-- `finetune=true` fine-tunes alone, `evaluate=true` scores the last logged heads alone.
+  `lavaflow.*`, `mars_bench_6m.*`, `mars_bench_48m.*` and `digitalhub.*`, and `++` a logged key (`++dataset.budget.CTX=96`).
+- `phase=finetune` trains the heads alone, `phase=evaluate` scores the last logged heads alone.
+- A run of some tasks or protocols alone is tracked under its own name, never replacing a full run.
 - DigitalHub needs `dhcli register <endpoint>` and `dhcli login` once, and the MAE's project secrets.
 
 ## Requirements

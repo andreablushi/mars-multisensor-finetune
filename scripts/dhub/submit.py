@@ -62,7 +62,11 @@ def run_stage(stage: str, run: Callable, composed: DictConfig) -> None:
         composed: What Hydra composed, the task's sections and its switches.
     """
     switches = {
-        key: composed[key] for key in composed if not OmegaConf.is_dict(composed[key])
+        key: value
+        for key, value in OmegaConf.to_container(
+            composed, throw_on_missing=True
+        ).items()
+        if not isinstance(value, dict)
     }
     overrides = [
         one
