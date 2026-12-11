@@ -175,8 +175,8 @@ mars_bench:
         classes: 2
         # Whether the loss weighs each class by its inverse frequency, as MOMO does.
         balanced: true
-        # Image channels read as observations of one sample, in order.
-        channels: [0]
+        # Image channels read as observations of one sample, CTX its last of seven.
+        channels: [6]
         # Training it follows, of trainings.
         training: momo
         # Test images drawn beside each protocol's prediction.
