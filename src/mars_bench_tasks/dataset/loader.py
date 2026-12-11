@@ -1,4 +1,4 @@
-"""The 6 m tasks as Mars-Bench publishes them: their records, and their images."""
+"""The Mars-Bench tasks at 6 m or 48 m: their records, and their images."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from mars_multisensor_dataset.building.preprocessing.ctx.normalize import (
     normalized_pixels,
 )
 
-from mars_bench_6m.configs.schema import (
+from mars_bench_tasks.configs.schema import (
     ClassificationTaskConfig,
     MarsBenchConfig,
     TaskConfig,
@@ -56,7 +56,7 @@ def task_records(root: Path, task: str, split: str, patch: int) -> list[TaskReco
     """Return every image of one split, its target cut to the image's whole patches.
 
     Args:
-        root: Where the 6 m tasks sit, a folder each.
+        root: Where the tasks of one resolution sit, a folder each.
         task: The task, naming its folder.
         split: The split, train, val or test.
         patch: The side of one patch in pixels.
@@ -89,7 +89,7 @@ def image_views(
     clip: Sequence[float],
     angles: int,
 ) -> ImageViews:
-    """Return one 6 m image as the dataset stores a CTX observation, angles 0.
+    """Return one image as the dataset stores a CTX observation, angles 0.
 
     Args:
         image: The image as published.
@@ -134,7 +134,7 @@ def read_task_data(
     """Return one task's records in their published splits.
 
     Args:
-        root: Where the 6 m tasks sit, a folder each.
+        root: Where the tasks of one resolution sit, a folder each.
         task: The task, naming its folder.
         task_config: The task's image channels.
         mars_bench_config: The images' pixel side and clip.

@@ -10,9 +10,9 @@ from omegaconf import DictConfig
 from utils.mars_bench import run_mars_bench_tasks
 from utils.models import overrides_with_baseline_instruments
 
-from mars_bench_48m.architecture.load import task_head_builder
-from mars_bench_48m.configs.schema import Config
-from mars_bench_48m.dataset.loader import read_task_data
+from mars_bench_tasks.architecture.load import task_head_builder
+from mars_bench_tasks.configs.schema import CoarserConfig
+from mars_bench_tasks.dataset.loader import read_task_data
 from shared.configs.load import load_config
 
 STAGE = "mars_bench_48m"
@@ -44,7 +44,7 @@ def run_mars_bench_48m(
         protocols: The protocols run, "probe" or "fine-tune", both when None.
     """
     config, recorded = load_config(
-        Config,
+        CoarserConfig,
         STAGE,
         run_name,
         overrides_with_baseline_instruments(overrides, baseline),

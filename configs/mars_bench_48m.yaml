@@ -1,4 +1,4 @@
-# The Mars-Bench CTX tasks rebuilt from CTX at 48 m, under the attentive head, split by place.
+# ConeQuest and DoMars16k averaged to 48 m from Mars-Bench's 6 m images, under the 6 m heads and settings.
 
 defaults:
   - config
@@ -18,25 +18,27 @@ mars_bench_48m:
   # The ground side of one pixel, in metres.
   pixel_m: 48.0
 
+  # The percentiles an image is clipped at before its own z-score, as the dataset clips a CTX scan.
+  clip_percentiles: [1.0, 99.0]
+
+  # The patch size the model reads, per axis and instrument; FlexiViT reads others, such as {CTX: {ground: 8}}.
+  patchsize: ${dataset.patchsize}
+
   # DoMars16k's landforms.
   domars16k:
     # The classes.
-    classes: 15
-    # The equal folds the samples are dealt into by 10-degree square: the first tests, the second validates, the rest train.
-    folds: 10
-    # The attentive head, as SWIM's.
-    probe:
-      # The cross-attention blocks its points read the tokens through.
-      depth: 1
+    classes: 10
+    # The image channels read as observations of one sample, in order.
+    channels: [0]
     # How its heads train, MOMO's fine-tuning.
     finetune:
-      # Whether training samples are flipped and turned, never, as the angles hold the sun.
-      augment: false
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
       # Whether the loss weighs each class by its inverse frequency.
       balanced: true
-      # Samples per batch.
+      # Images per batch.
       batch_size: 32
-      # The most passes over the training samples.
+      # The most passes over the training images.
       epochs: 100
       # The passes without a lower validation loss before a protocol stops.
       patience: 5
@@ -54,28 +56,32 @@ mars_bench_48m:
       max_grad_norm: 1.0
     # How its heads are measured.
     evaluate:
-      # The test samples drawn beside each protocol's prediction.
+      # The test images drawn beside each protocol's prediction.
       qualitative: 3
 
   # ConeQuest's cones, outlined.
   conequest_seg:
     # The classes, background first.
     classes: 2
-    # The equal folds the samples are dealt into by 1-degree square: the first tests, the second validates, the rest train.
-    folds: 5
-    # The attentive head, as SWIM's.
+    # The image channels read as observations of one sample, in order.
+    channels: [0]
+    # MOMO's UNetFormer decoder, the head.
     probe:
-      # The cross-attention blocks its points read the tokens through.
-      depth: 1
+      # The channels of its finest stage, four times as many at its coarsest.
+      decoder_channels: 64
+      # The side in tokens of its local attention windows.
+      window: 8
+      # The dropout before its last convolution.
+      dropout: 0.1
     # How its heads train, MOMO's fine-tuning.
     finetune:
-      # Whether training samples are flipped and turned, never, as the angles hold the sun.
-      augment: false
+      # Whether training images are flipped and turned, as MOMO's fine-tuning does.
+      augment: true
       # Whether the loss weighs each class by its inverse frequency.
       balanced: true
-      # Samples per batch.
+      # Images per batch.
       batch_size: 32
-      # The most passes over the training samples.
+      # The most passes over the training images.
       epochs: 100
       # The passes without a lower validation loss before a protocol stops.
       patience: 5
@@ -103,5 +109,5 @@ mars_bench_48m:
         boundary_weight: 4.0
     # How its heads are measured.
     evaluate:
-      # The test samples drawn beside each protocol's prediction.
+      # The test images drawn beside each protocol's prediction.
       qualitative: 3

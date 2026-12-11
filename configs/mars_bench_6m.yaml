@@ -21,6 +21,9 @@ mars_bench_6m:
   # The percentiles an image is clipped at before its own z-score, as the dataset clips a CTX scan.
   clip_percentiles: [1.0, 99.0]
 
+  # The patch size the model reads, per axis and instrument; FlexiViT reads others.
+  patchsize: ${dataset.patchsize}
+
   # DoMars16k's landforms.
   domars16k:
     # The classes.

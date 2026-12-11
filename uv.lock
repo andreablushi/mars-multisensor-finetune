@@ -1060,9 +1060,7 @@ dependencies = [
     { name = "omegaconf" },
     { name = "pillow" },
     { name = "pyarrow" },
-    { name = "pyproj" },
     { name = "scikit-learn" },
-    { name = "shapely" },
     { name = "tifffile" },
 ]
 
@@ -1077,9 +1075,7 @@ requires-dist = [
     { name = "omegaconf", specifier = ">=2.3.1" },
     { name = "pillow", specifier = ">=11" },
     { name = "pyarrow", specifier = ">=25.0.1" },
-    { name = "pyproj", specifier = ">=3.8.0" },
     { name = "scikit-learn", specifier = ">=1.8" },
-    { name = "shapely", specifier = ">=2.1.2" },
     { name = "tifffile", specifier = ">=2026.8.23" },
 ]
 

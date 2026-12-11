@@ -15,7 +15,7 @@ from torchvision.models.convnext import LayerNorm2d
 from torchvision.models.detection import FasterRCNN
 from torchvision.models.detection.image_list import ImageList
 
-from mars_bench_6m.architecture.components.grid import token_grid
+from mars_bench_tasks.architecture.components.grid import token_grid
 from shared.dataset.models import DetectionTarget
 
 PYRAMID_CHANNELS = 256

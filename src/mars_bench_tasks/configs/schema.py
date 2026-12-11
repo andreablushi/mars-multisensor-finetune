@@ -1,4 +1,4 @@
-"""What the 6 m Mars-Bench config holds: the pretrained run's values, and its own."""
+"""What the Mars-Bench configs hold at either resolution, and the pretrained run's."""
 
 from __future__ import annotations
 
@@ -86,37 +86,59 @@ TaskConfig = ClassificationTaskConfig | SegmentationTaskConfig | DetectionTaskCo
 
 @dataclass
 class MarsBenchConfig:
-    """What the 6 m tasks read and how their heads train.
+    """What the tasks of either resolution read and how their heads train.
 
     Attributes:
         build: The benchmark part the tasks are read from.
         pixel_m: The ground side of one pixel, in metres.
         clip_percentiles: The percentiles an image is clipped at.
+        patchsize: The patch size the model reads, per axis and instrument.
         domars16k: DoMars16k's landforms.
-        change_cls_ctx: Whether the ground changed between two images.
         conequest_seg: ConeQuest's cones, outlined.
-        mmls: Landslides.
-        conequest_det: ConeQuest's cones, boxed.
-        dust_devil_det: Dust devils, boxed.
     """
 
     build: str
     pixel_m: float
     clip_percentiles: list[float]
+    patchsize: dict[str, dict[str, int]]
     domars16k: ClassificationTaskConfig
-    change_cls_ctx: ClassificationTaskConfig
     conequest_seg: SegmentationTaskConfig
+
+
+@dataclass
+class FinerMarsBenchConfig(MarsBenchConfig):
+    """What the 6 m tasks read and how their heads train, the 48 m ones' and more.
+
+    Attributes:
+        change_cls_ctx: Whether the ground changed between two images.
+        mmls: Landslides.
+        conequest_det: ConeQuest's cones, boxed.
+        dust_devil_det: Dust devils, boxed.
+    """
+
+    change_cls_ctx: ClassificationTaskConfig
     mmls: SegmentationTaskConfig
     conequest_det: DetectionTaskConfig
     dust_devil_det: DetectionTaskConfig
 
 
 @dataclass(kw_only=True)
-class Config(PretrainedConfig):
+class FinerConfig(PretrainedConfig):
     """One 6 m Mars-Bench benchmark: the pretrained run's values, and its tasks.
 
     Attributes:
         mars_bench_6m: The tasks and how their heads train.
     """
 
-    mars_bench_6m: MarsBenchConfig
+    mars_bench_6m: FinerMarsBenchConfig
+
+
+@dataclass(kw_only=True)
+class CoarserConfig(PretrainedConfig):
+    """One 48 m Mars-Bench benchmark: the pretrained run's values, and its tasks.
+
+    Attributes:
+        mars_bench_48m: The tasks and how their heads train.
+    """
+
+    mars_bench_48m: MarsBenchConfig

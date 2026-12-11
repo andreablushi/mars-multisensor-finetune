@@ -1,4 +1,4 @@
-"""Building the head of one 6 m task."""
+"""Building the head of one Mars-Bench task."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from functools import partial
 from mars_multisensor_mae.configs.schema import ModelConfig
 from torch import nn
 
-from mars_bench_6m.architecture.classification import PooledLinearHead
-from mars_bench_6m.architecture.detection import FasterRCNNHead
-from mars_bench_6m.architecture.segmentation import UNetFormerHead
-from mars_bench_6m.configs.schema import (
+from mars_bench_tasks.architecture.classification import PooledLinearHead
+from mars_bench_tasks.architecture.detection import FasterRCNNHead
+from mars_bench_tasks.architecture.segmentation import UNetFormerHead
+from mars_bench_tasks.configs.schema import (
     ClassificationTaskConfig,
     DetectionTaskConfig,
     TaskConfig,
@@ -27,7 +27,7 @@ def task_head_builder(
     patch: int,
     pixel_m: float,
 ) -> Callable[[], nn.Module]:
-    """Return what draws one head of a 6 m task, MOMO's or Mars-Bench's.
+    """Return what draws one head of a Mars-Bench task, MOMO's or Mars-Bench's.
 
     Args:
         task_config: The task, its type telling what it asks of an image.

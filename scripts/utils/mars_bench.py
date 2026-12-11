@@ -75,7 +75,7 @@ def run_mars_bench_tasks(
     settings = getattr(config, stage)
     build = published_dataset_build(config, config.dataset.build)
     model, device, layout = built_pretrained_model(config, build)
-    layout = layout.only([CTX])
+    layout = layout.only([CTX]).resized(settings.patchsize)
     patch, _ = layout.shapes[CTX]
     workers = requested_read_workers(config, stage)
     seed = config.dataset.seed

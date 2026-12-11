@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 import numpy as np
-from mars_bench.coarser.models import CoarserSample
 from mars_bench.models import ClassifiedImage, DetectedImage, SegmentedImage
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 from torch import Tensor
@@ -28,22 +27,19 @@ class DetectionTarget(NamedTuple):
 
 Target = int | np.ndarray | DetectionTarget
 
-Source = ClassifiedImage | SegmentedImage | DetectedImage | CoarserSample
+Source = ClassifiedImage | SegmentedImage | DetectedImage
 
 
 class TaskRecord(NamedTuple):
     """One image of a task, its pixels read when its batch is.
 
     Attributes:
-        source: What its pixels are read from, a 6 m image or a 48 m sample.
+        source: What its pixels are read from, an image as Mars-Bench publishes it.
         target: Its class, the class of each pixel (H, W), or its objects.
-        labelled_m: The side of the ground at the image's centre its class names,
-            in metres, None for the whole image.
     """
 
     source: Source
     target: Target
-    labelled_m: float | None = None
 
 
 class ImageViews(NamedTuple):

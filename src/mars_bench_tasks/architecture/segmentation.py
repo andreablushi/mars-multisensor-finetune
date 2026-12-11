@@ -5,9 +5,9 @@ from __future__ import annotations
 from mars_multisensor_mae.architecture.models.context import Context
 from torch import Tensor
 
-from mars_bench_6m.architecture.components.grid import token_grid
-from mars_bench_6m.architecture.components.unetformer import UNetFormerDecoder
-from mars_bench_6m.configs.schema import UNetFormerConfig
+from mars_bench_tasks.architecture.components.grid import token_grid
+from mars_bench_tasks.architecture.components.unetformer import UNetFormerDecoder
+from mars_bench_tasks.configs.schema import UNetFormerConfig
 from shared.architecture.heads.segmenter import Segmenter
 from shared.configs.schema import SegmentationLossConfig
 

@@ -155,18 +155,13 @@ def classified_panel(
         predictions: The image's class probabilities, keyed by protocol.
 
     Returns:
-        panel: Its observations side by side, the ground the class names outlined,
-            under the classes, a right one green and a wrong one red. (H, W, 3)
+        panel: Its observations side by side under the classes, a right one green
+            and a wrong one red. (H, W, 3)
     """
-    panels = []
-    for values, measured in zip(views.values, views.measured, strict=True):
-        shape = values.shape
-        boxes = np.empty((0, 4))
-        if record.labelled_m:
-            centre = np.array([*shape[::-1], *shape[::-1]]) / 2
-            half = record.labelled_m / views.pixel_m / 2
-            boxes = (centre + half * np.array([-1, -1, 1, 1]))[None]
-        panels.append(boxed_panel(grey_panel(values, measured), boxes, shape))
+    panels = [
+        np.asarray(grey_panel(values, measured))
+        for values, measured in zip(views.values, views.measured, strict=True)
+    ]
     lines = [(f"{TRUTH}: {names[record.target]}", None)]
     for protocol, scores in predictions.items():
         found = int(np.argmax(scores))
@@ -243,9 +238,6 @@ def task_image(
             classified_panel(record, held, class_names, found)
             for record, held, found in drawn
         ]
-        legend = "orange: the ground labelled" if records[0].labelled_m else ""
-        image = spaced_row(panels)
-    else:
-        legend = "orange: objects"
-        image = np.concatenate([object_row(*one) for one in drawn])
-    return DrawnImage(image, f"{task}; {legend}" if legend else task)
+        return DrawnImage(spaced_row(panels), task)
+    image = np.concatenate([object_row(*one) for one in drawn])
+    return DrawnImage(image, f"{task}; orange: objects")
