@@ -7,8 +7,7 @@ from functools import partial
 from pathlib import Path
 
 import numpy as np
-from mars_bench.artifacts import read_class_names
-from mars_bench.finer.artifacts import read_finer_split
+from mars_bench.artifacts import read_class_names, read_task_split
 from mars_bench.models import ClassifiedImage, DetectedImage, SegmentedImage
 from mars_multisensor_dataset.building.preprocessing.ctx.models.observation import (
     ScanStatistics,
@@ -66,7 +65,7 @@ def task_records(root: Path, task: str, split: str, patch: int) -> list[TaskReco
             objects, every box of one category.
     """
     records = []
-    for image in read_finer_split(task, split, root=root):
+    for image in read_task_split(task, split, root):
         height, width = (whole_patch_side(one, patch) for one in image.image.shape[:2])
         if isinstance(image, ClassifiedImage):
             target = image.label

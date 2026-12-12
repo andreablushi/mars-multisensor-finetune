@@ -7,11 +7,10 @@ from functools import partial
 import hydra
 import numpy as np
 import torch
-from dhub.store import published_dataset_build, published_ice_labels
+from dhub.store import published_dataset_build, published_ice_splits
 from dhub.submit import requested_read_workers, run_stage
 from digitalhub_runtime_python import handler
-from ice_consistency.split import ice_tile_split
-from mars_multisensor_mae.configs.load import named_sample, named_seed
+from mars_multisensor_mae.configs.load import named_sample
 from mars_multisensor_mae.logs.tracker import (
     console_logger,
     log_checkpoint,
@@ -31,7 +30,6 @@ from shared.architecture.load import built_benchmark_models
 from shared.configs.load import load_config
 from shared.configs.paths import ARTIFACTS_ROOT, heads_path
 from shared.configs.schema import Phase
-from shared.dataset.models import SPLIT
 from swim.configs.schema import Config
 from swim.dataset.loader import SWIM_POINTS, TARGETS, swim_targets_by_tile
 from swim.dataset.split import training_shares
@@ -82,15 +80,11 @@ def run_swim(
     asked = [PROTOCOLS[one] for one in protocols or PROTOCOLS]
     # A run of some protocols alone is tracked apart, never replacing a full one
     tracked = run_name + protocols_suffix(asked)
-    # Split the labelled tiles of the build by square
-    by_tile = build.read_observation_metadata()
-    labels = {
-        tile: one
-        for tile, one in published_ice_labels(config).items()
-        if tile in by_tile
-    }
-    training, validation, test = ice_tile_split(
-        labels, config.swim.folds, named_seed(config.dataset.seed, SPLIT)
+    # The labelled tiles of each split, as the benchmark saved them
+    splits = published_ice_splits(config)
+    labels = {one.tile: one for held in splits.values() for one in held}
+    training, validation, test = (
+        [one.tile for one in held] for held in splits.values()
     )
     if leaked := sorted(set(config.swim.evaluation.tiles) - set(test)):
         raise ValueError(f"qualitative tiles outside the test split: {leaked}")

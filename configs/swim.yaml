@@ -12,9 +12,6 @@ swim:
   # The build whose tiles SWIM labels, read with every label it has.
   build: training
 
-  # The equal folds the tiles are dealt into by 10-degree square: the first tests, the second validates, the rest train.
-  folds: 10
-
   # The training tiles of each share, about 1%, 10% and 20% of the split, each trained on alone.
   shares: [500, 4000, 9000]
 

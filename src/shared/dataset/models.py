@@ -10,8 +10,6 @@ from mars_bench.models import ClassifiedImage, DetectedImage, SegmentedImage
 from mars_multisensor_mae.architecture.models.tokens import Tokens
 from torch import Tensor
 
-SPLIT = "benchmark/split"
-
 
 class DetectionTarget(NamedTuple):
     """The objects of one image.

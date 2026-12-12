@@ -78,8 +78,6 @@ class SwimConfig:
     Attributes:
         build: The build whose labelled tiles are read, published as
             <version>-dataset-<build>.
-        folds: How many equal folds the labelled tiles are dealt into, the first
-            testing, the second validating and the rest training.
         shares: How many training tiles each share holds, each protocol trained on
             each share alone.
         patchsize: The patch size the model reads, per axis and instrument.
@@ -90,7 +88,6 @@ class SwimConfig:
     """
 
     build: str
-    folds: int
     shares: list[int]
     patchsize: dict[str, dict[str, int]]
     probe: ProbeConfig

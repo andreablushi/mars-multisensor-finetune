@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from lavaflow.analysis.artifacts import read_lavaflow_labels
+from lavaflow.artifacts import read_lavaflow_labels
 from lavaflow.configs import LAVAFLOW_LABELS_NAME
 from lavaflow.models import LavaFlowLabel
 from mars_multisensor_mae.dataset.store import DatasetBuild

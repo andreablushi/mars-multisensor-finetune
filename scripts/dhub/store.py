@@ -11,10 +11,9 @@ from urllib.parse import urlparse
 
 import digitalhub as dh
 from botocore.exceptions import ClientError, ResponseStreamingError
-from ice_consistency.analysis.artifacts import ICE_LABELS
-from ice_consistency.configs import ICE_LABELS_NAME
+from ice_consistency.artifacts import read_ice_labels
+from ice_consistency.configs import SPLIT_LABELS_FILE, SPLITS
 from ice_consistency.models import IceLabel
-from mars_multisensor_dataset.common.disk import parquet
 from mars_multisensor_mae.dataset.store import DatasetBuild
 from urllib3.exceptions import SSLError
 
@@ -149,18 +148,26 @@ def published_build(
     return held
 
 
-def published_ice_labels(config: PretrainedConfig) -> dict[str, IceLabel]:
-    """Return the ice SWIM finds under every tile it covers, read straight into memory.
+def published_ice_splits(config: PretrainedConfig) -> dict[str, list[IceLabel]]:
+    """Return the tiles of each SWIM split with their ice, read straight into memory.
 
     Args:
         config: The run's config.
 
     Returns:
-        labels: Each tile's ice at both depths, keyed by the tile.
+        splits: The labelled tiles of train, val and test, each in its written order.
     """
     bucket, prefix = published_location(
         config, f"{config.dataset.version}-ice-consistency"
     )
-    held = dh.get_s3_client().get_object(Bucket=bucket, Key=prefix + ICE_LABELS_NAME)
-    rows = parquet.read_rows(IceLabel, ICE_LABELS, io.BytesIO(held["Body"].read()))
-    return {one.tile: one for one in rows}
+    client = dh.get_s3_client()
+    return {
+        split: read_ice_labels(
+            io.BytesIO(
+                client.get_object(
+                    Bucket=bucket, Key=prefix + SPLIT_LABELS_FILE.format(split=split)
+                )["Body"].read()
+            )
+        )
+        for split in SPLITS
+    }
