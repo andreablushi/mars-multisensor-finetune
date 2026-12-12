@@ -4,12 +4,6 @@ defaults:
   - config
   - _self_
 
-# The tasks run, all when null.
-tasks: null
-
-# The protocols trained and evaluated, probe (the frozen model) or fine-tune, both when null.
-protocols: null
-
 # The tasks, probed and fine-tuned.
 mars_bench_48m:
   # The benchmark part the tasks are read from, published as <version>-<build>.

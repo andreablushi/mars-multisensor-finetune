@@ -1,4 +1,4 @@
-"""Benchmarking one logged model on SWIM's ice: run here by default, or with dh=true."""
+"""Benchmarking one logged model on SWIM's ice: run here by default, or with --dh."""
 
 from __future__ import annotations
 
@@ -8,7 +8,12 @@ import hydra
 import numpy as np
 import torch
 from dhub.store import published_dataset_build, published_ice_splits
-from dhub.submit import requested_read_workers, run_stage
+from dhub.submit import (
+    benchmark_flags_parser,
+    requested_read_workers,
+    run_stage,
+    stripped_script_flags,
+)
 from digitalhub_runtime_python import handler
 from mars_multisensor_mae.configs.load import named_sample
 from mars_multisensor_mae.logs.tracker import (
@@ -40,6 +45,8 @@ from swim.logs.benchmark import BENCHMARK, HEADS, PROTOCOLS
 log = console_logger(__name__)
 
 STAGE = "swim"
+
+PARSER = benchmark_flags_parser(__doc__, protocols=True)
 
 
 @handler()
@@ -168,13 +175,14 @@ def run_swim(
 
 @hydra.main(config_path="../configs", config_name="swim", version_base="1.3")
 def main(composed: DictConfig) -> None:
-    """Run the SWIM benchmark here or submit it, as the composed switches ask.
+    """Run the SWIM benchmark here or submit it, as its flags ask.
 
     Args:
-        composed: The SWIM sections and switches, overrides applied.
+        composed: The SWIM sections, overrides applied.
     """
-    run_stage(STAGE, run_swim, composed)
+    run_stage(STAGE, run_swim, composed, FLAGS)
 
 
 if __name__ == "__main__":
+    FLAGS = stripped_script_flags(PARSER)
     main()

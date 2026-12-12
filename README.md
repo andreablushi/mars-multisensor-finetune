@@ -18,17 +18,17 @@ git config core.hooksPath .githooks            # ruff runs before a push
 ## Run here or on DigitalHub
 
 ```bash
-uv run python scripts/benchmark.py run_name=<group>/<name>                            # here
-uv run python scripts/benchmark.py dh=true run_name=<group>/<name>                    # on DigitalHub
-uv run python scripts/benchmark.py dh=true mae_ref=<tag> run_name=<group>/<name>      # a model of an MAE branch
-uv run python scripts/benchmark_swim.py dh=true phase=evaluate run_name=<group>/<name>  # the logged heads alone
-uv run python scripts/benchmark_mars_bench_48m.py dh=true run_name=<group>/<name>       # Mars-Bench at 48 m alone
-uv run python scripts/benchmark_mars_bench_6m.py dh=true tasks=[mmls] protocols=[fine-tune] run_name=<group>/<name>  # one task and protocol
+uv run python scripts/benchmark.py --run-name <group>/<name>                                # here
+uv run python scripts/benchmark.py --dh --run-name <group>/<name>                           # on DigitalHub
+uv run python scripts/benchmark.py --dh --mae-ref <tag> --run-name <group>/<name>           # a model of an MAE branch
+uv run python scripts/benchmark_swim.py --dh --phase evaluate --run-name <group>/<name>     # the logged heads alone
+uv run python scripts/benchmark_mars_bench_48m.py --dh --run-name <group>/<name>            # Mars-Bench at 48 m alone
+uv run python scripts/benchmark_mars_bench_6m.py --dh --tasks mmls --protocols fine-tune --run-name <group>/<name>  # one task and protocol
 ```
 
-- The model is rebuilt from what its W&B training run logged: overrides change `swim.*`,
+- The switches are `--flags` (`--help` lists them; repeat `--tasks` or `--protocols` for several). The model is rebuilt from what its W&B training run logged: `key=value` overrides change `swim.*`,
   `lavaflow.*`, `mars_bench_6m.*`, `mars_bench_48m.*` and `digitalhub.*`, and `++` a logged key (`++dataset.budget.CTX=96`).
-- `phase=finetune` trains the heads alone, `phase=evaluate` scores the last logged heads alone.
+- `--phase finetune` trains the heads alone, `--phase evaluate` scores the last logged heads alone.
 - A run of some tasks or protocols alone is tracked under its own name, never replacing a full run.
 - DigitalHub needs `dhcli register <endpoint>` and `dhcli login` once, and the MAE's project secrets.
 

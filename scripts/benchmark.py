@@ -1,4 +1,4 @@
-"""Benchmarking one logged model on every task: run here by default, or with dh=true."""
+"""Benchmarking one logged model on every task: run here by default, or with --dh."""
 
 from __future__ import annotations
 
@@ -7,11 +7,13 @@ from benchmark_lavaflow import run_lavaflow
 from benchmark_mars_bench_6m import run_mars_bench_6m
 from benchmark_mars_bench_48m import run_mars_bench_48m
 from benchmark_swim import run_swim
-from dhub.submit import run_stage
+from dhub.submit import benchmark_flags_parser, run_stage, stripped_script_flags
 from digitalhub_runtime_python import handler
 from omegaconf import DictConfig
 
 STAGE = "benchmark"
+
+PARSER = benchmark_flags_parser(__doc__, tasks=True, protocols=True)
 
 TASKS = ("swim", "lavaflow", "mars_bench_6m", "mars_bench_48m")
 
@@ -74,13 +76,14 @@ def run_benchmark(
 
 @hydra.main(config_path="../configs", config_name="benchmark", version_base="1.3")
 def main(composed: DictConfig) -> None:
-    """Run every task here or submit them as one job, as the composed switches ask.
+    """Run every task here or submit them as one job, as its flags ask.
 
     Args:
-        composed: Every task's sections and switches, overrides applied.
+        composed: Every task's sections, overrides applied.
     """
-    run_stage(STAGE, run_benchmark, composed)
+    run_stage(STAGE, run_benchmark, composed, FLAGS)
 
 
 if __name__ == "__main__":
+    FLAGS = stripped_script_flags(PARSER)
     main()

@@ -1,9 +1,9 @@
-"""Benchmarking one logged model on Mars-Bench at 6 m, here or with dh=true."""
+"""Benchmarking one logged model on Mars-Bench at 6 m, here or with --dh."""
 
 from __future__ import annotations
 
 import hydra
-from dhub.submit import run_stage
+from dhub.submit import benchmark_flags_parser, run_stage, stripped_script_flags
 from digitalhub_runtime_python import handler
 from mars_bench.finer.configs import FINER_ROOT
 from omegaconf import DictConfig
@@ -16,6 +16,8 @@ from mars_bench_tasks.dataset.loader import read_task_data
 from shared.configs.load import load_config
 
 STAGE = "mars_bench_6m"
+
+PARSER = benchmark_flags_parser(__doc__, tasks=True, protocols=True)
 
 TASKS = (
     "domars16k",
@@ -74,13 +76,14 @@ def run_mars_bench_6m(
 
 @hydra.main(config_path="../configs", config_name="mars_bench_6m", version_base="1.3")
 def main(composed: DictConfig) -> None:
-    """Run the 6 m benchmark here or submit it, as the composed switches ask.
+    """Run the 6 m benchmark here or submit it, as its flags ask.
 
     Args:
-        composed: The 6 m section and switches, overrides applied.
+        composed: The 6 m section, overrides applied.
     """
-    run_stage(STAGE, run_mars_bench_6m, composed)
+    run_stage(STAGE, run_mars_bench_6m, composed, FLAGS)
 
 
 if __name__ == "__main__":
+    FLAGS = stripped_script_flags(PARSER)
     main()

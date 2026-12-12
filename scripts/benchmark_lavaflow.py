@@ -1,10 +1,15 @@
-"""Retrieving a logged model's lava flow crops: run here by default, or with dh=true."""
+"""Retrieving a logged model's lava flow crops: run here by default, or with --dh."""
 
 from __future__ import annotations
 
 import hydra
 from dhub.store import published_build, published_dataset_build
-from dhub.submit import requested_read_workers, run_stage
+from dhub.submit import (
+    benchmark_flags_parser,
+    requested_read_workers,
+    run_stage,
+    stripped_script_flags,
+)
 from digitalhub_runtime_python import handler
 from mars_multisensor_dataset.building.configs import sharad
 from mars_multisensor_mae.logs.tracker import console_logger, start_logging
@@ -24,6 +29,8 @@ from shared.configs.schema import Phase
 log = console_logger(__name__)
 
 STAGE = "lavaflow"
+
+PARSER = benchmark_flags_parser(__doc__)
 
 
 @handler()
@@ -84,13 +91,14 @@ def run_lavaflow(
 
 @hydra.main(config_path="../configs", config_name="lavaflow", version_base="1.3")
 def main(composed: DictConfig) -> None:
-    """Run the lava flow retrieval here or submit it, as the composed switches ask.
+    """Run the lava flow retrieval here or submit it, as its flags ask.
 
     Args:
-        composed: The lava flow sections and switches, overrides applied.
+        composed: The lava flow sections, overrides applied.
     """
-    run_stage(STAGE, run_lavaflow, composed)
+    run_stage(STAGE, run_lavaflow, composed, FLAGS)
 
 
 if __name__ == "__main__":
+    FLAGS = stripped_script_flags(PARSER)
     main()

@@ -1,4 +1,4 @@
-# The switches and the platform every task shares; the pretrained run's values come from W&B.
+# The platform every task shares; the pretrained run's values come from W&B.
 
 defaults:
   - digitalhub@digitalhub
@@ -13,21 +13,3 @@ hydra:
     dir: .
     subdir: .
   output_subdir: null
-
-# The pretrained run benchmarked, <group>/<name>, which names the tracked runs.
-run_name: ???
-
-# The baseline benchmarked in place of the logged model, random or momo.
-baseline: null
-
-# The one phase run, finetune or evaluate, both when null.
-phase: null
-
-# Whether to submit to DigitalHub instead of running here.
-dh: false
-
-# With dh, the branch or tag the platform clones.
-ref: main
-
-# With dh, the branch or tag of the MAE the platform installs.
-mae_ref: main
